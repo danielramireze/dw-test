@@ -16,7 +16,7 @@ def ver_workspace(
     """Cabecera del workspace del dueño con su métrica principal."""
     ws = workspace_de(conn, usuario)
     abiertos = conn.execute(
-        "SELECT COUNT(*) FROM espacios WHERE workspace_id = ?",
+        "SELECT COUNT(*) FROM espacios WHERE workspace_id = ? AND estatus = 'abierto'",
         (ws["id"],),
     ).fetchone()[0]
     return {
