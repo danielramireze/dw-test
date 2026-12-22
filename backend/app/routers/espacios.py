@@ -43,12 +43,12 @@ def _espacios_visibles(conn: sqlite3.Connection, usuario: sqlite3.Row, estatus: 
         ).fetchall()
     return conn.execute(
         """
-        SELECT DISTINCT e.* FROM espacios e
-        JOIN espacio_invitados ei ON ei.espacio_id = e.id
+        SELECT e.* FROM espacios e
+        JOIN espacio_invitados ei ON (ei.espacio_id = e.id AND ei.usuario_id = ?)
         WHERE e.estatus = ?
         ORDER BY e.creado_en DESC
         """,
-        (estatus,),
+        (usuario["id"], estatus),
     ).fetchall()
 
 
