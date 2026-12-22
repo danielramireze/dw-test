@@ -65,6 +65,51 @@ def _puede_ver(conn: sqlite3.Connection, usuario: sqlite3.Row, espacio: sqlite3.
     return invitado is not None
 
 
+def _espacio_o_404(conn: sqlite3.Connection, espacio_id: str) -> sqlite3.Row:
+    espacio = conn.execute("SELECT * FROM espacios WHERE id = ?", (espacio_id,)).fetchone()
+    if espacio is None:
+        raise HTTPException(status_code=404, detail="Espacio no encontrado")
+    return espacio
+
+
+def _exigir_dueno(conn: sqlite3.Connection, usuario: sqlite3.Row, espacio: sqlite3.Row) -> None:
+    """Responde 403 si el usuario no es el dueño del workspace al que pertenece el espacio."""
+    es_dueno = conn.execute(
+        "SELECT 1 FROM workspaces WHERE id = ? AND dueno_id = ?",
+        (espacio["workspace_id"], usuario["id"]),
+    ).fetchone()
+    if es_dueno is None:
+        raise HTTPException(status_code=403, detail="Solo el dueño del workspace puede modificar este espacio")
+
+
+def _detalle(conn: sqlite3.Connection, espacio: sqlite3.Row) -> dict:
+    """Forma de respuesta de un espacio con su dueño, su reporte y sus invitados."""
+    reporte = conn.execute(
+        "SELECT id, titulo FROM reportes WHERE id = ?", (espacio["reporte_id"],)
+    ).fetchone()
+    invitados = conn.execute(
+        """
+        SELECT u.id, u.nombre, u.empresa, ei.invitado_en
+        FROM espacio_invitados ei JOIN usuarios u ON u.id = ei.usuario_id
+        WHERE ei.espacio_id = ?
+        ORDER BY ei.invitado_en
+        """,
+        (espacio["id"],),
+    ).fetchall()
+    dueno = conn.execute(
+        "SELECT u.id, u.nombre, u.empresa FROM workspaces w JOIN usuarios u ON u.id = w.dueno_id "
+        "WHERE w.id = ?",
+        (espacio["workspace_id"],),
+    ).fetchone()
+    return {
+        **_resumen(espacio),
+        "workspace_id": espacio["workspace_id"],
+        "dueno": dict(dueno),
+        "reporte": dict(reporte) if reporte else None,
+        "invitados": [dict(i) for i in invitados],
+    }
+
+
 def _validar_invitables(conn: sqlite3.Connection, usuario_ids: list[str]) -> None:
     """Comprueba con una sola consulta que todos existan (404 si no) y sean clientes (422 si no)."""
     if not usuario_ids:
@@ -140,33 +185,29 @@ def ver_espacio(
     usuario: sqlite3.Row = Depends(usuario_actual),
     conn: sqlite3.Connection = Depends(db),
 ):
-    espacio = conn.execute("SELECT * FROM espacios WHERE id = ?", (espacio_id,)).fetchone()
-    if espacio is None:
-        raise HTTPException(status_code=404, detail="Espacio no encontrado")
+    espacio = _espacio_o_404(conn, espacio_id)
     if not _puede_ver(conn, usuario, espacio):
         raise HTTPException(status_code=403, detail="No tienes acceso a este espacio")
+    return _detalle(conn, espacio)
 
-    reporte = conn.execute(
-        "SELECT id, titulo FROM reportes WHERE id = ?", (espacio["reporte_id"],)
-    ).fetchone()
-    invitados = conn.execute(
-        """
-        SELECT u.id, u.nombre, u.empresa, ei.invitado_en
-        FROM espacio_invitados ei JOIN usuarios u ON u.id = ei.usuario_id
-        WHERE ei.espacio_id = ?
-        ORDER BY ei.invitado_en
-        """,
-        (espacio_id,),
-    ).fetchall()
-    dueno = conn.execute(
-        "SELECT u.id, u.nombre, u.empresa FROM workspaces w JOIN usuarios u ON u.id = w.dueno_id "
-        "WHERE w.id = ?",
-        (espacio["workspace_id"],),
-    ).fetchone()
-    return {
-        **_resumen(espacio),
-        "workspace_id": espacio["workspace_id"],
-        "dueno": dict(dueno),
-        "reporte": dict(reporte) if reporte else None,
-        "invitados": [dict(i) for i in invitados],
-    }
+
+@router.post("/espacios/{espacio_id}/cerrar")
+def cerrar_espacio(
+    espacio_id: str,
+    usuario: sqlite3.Row = Depends(usuario_actual),
+    conn: sqlite3.Connection = Depends(db),
+):
+    """Cierra un espacio abierto. Solo lo puede hacer el dueño del workspace."""
+    espacio = _espacio_o_404(conn, espacio_id)
+    _exigir_dueno(conn, usuario, espacio)
+
+    # La condición de estatus va en el mismo UPDATE: si el espacio ya estaba cerrado no se toca
+    # ninguna fila y la fecha de cierre original se conserva, aunque lleguen dos peticiones a la vez.
+    cambio = conn.execute(
+        "UPDATE espacios SET estatus = 'cerrado', cerrado_en = ? WHERE id = ? AND estatus = 'abierto'",
+        (ahora(), espacio_id),
+    )
+    if cambio.rowcount == 0:
+        raise HTTPException(status_code=409, detail="El espacio ya está cerrado")
+    conn.commit()
+    return _detalle(conn, _espacio_o_404(conn, espacio_id))
