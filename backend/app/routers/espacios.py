@@ -1,10 +1,10 @@
 import sqlite3
 import uuid
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from ..auth import usuario_actual, workspace_de
 from ..db import db
@@ -161,7 +161,9 @@ def listar_espacios(
 
 
 class NuevoEspacio(BaseModel):
-    nombre: str = Field(min_length=1, max_length=80)
+    # Los espacios de los extremos se recortan antes de validar la longitud: así un nombre formado
+    # solo por espacios se rechaza con 422 en lugar de guardarse vacío.
+    nombre: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     reporte_id: str
     invitados: list[str] = Field(default_factory=list)
 
@@ -192,7 +194,7 @@ def crear_espacio(
     conn.execute(
         "INSERT INTO espacios (id, workspace_id, reporte_id, nombre, estatus, creado_en, cerrado_en) "
         "VALUES (?, ?, ?, ?, 'abierto', ?, NULL)",
-        (espacio_id, ws["id"], datos.reporte_id, datos.nombre.strip(), creado),
+        (espacio_id, ws["id"], datos.reporte_id, datos.nombre, creado),
     )
     conn.executemany(
         "INSERT INTO espacio_invitados (espacio_id, usuario_id, invitado_en) VALUES (?, ?, ?)",
