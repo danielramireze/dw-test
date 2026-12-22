@@ -13,10 +13,12 @@ export default function Workspace() {
   const [abiertos, setAbiertos] = useState<EspacioResumen[]>([]);
   const [cerrados, setCerrados] = useState<EspacioResumen[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [mostrarNuevo, setMostrarNuevo] = useState(false);
 
   const cargar = useCallback(() => {
     setCargando(true);
+    setError(null);
     Promise.all([
       api.workspace(usuarioId),
       api.espacios(usuarioId, "abierto"),
@@ -26,12 +28,28 @@ export default function Workspace() {
       setAbiertos(ab);
       setCerrados(ce);
       setCargando(false);
+    }).catch((err) => {
+      console.error(err);
+      setError("No se pudo cargar la información del workspace.");
+    }).finally(() => {
+      setCargando(false);
     });
   }, [usuarioId]);
 
   useEffect(() => {
     cargar();
   }, [cargar]);
+
+  if (error) {
+    return (
+      <div className="tarjeta">
+        <p className="error">{error}</p>
+        <button className="btn secundario" onClick={cargar}>
+          Reintentar
+        </button>
+      </div>
+    );
+  }
 
   if (cargando) {
     return <p className="cargando">Cargando tu workspace...</p>;
