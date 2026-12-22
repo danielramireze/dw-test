@@ -44,3 +44,10 @@ export interface Reporte {
   id: string;
   titulo: string;
 }
+
+export interface Mensaje {
+  id: string;
+  texto: string;
+  enviado_en: string;
+  autor: { id: string; nombre: string; empresa: string };
+}

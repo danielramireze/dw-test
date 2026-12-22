@@ -30,6 +30,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Sección Mensajes en la pantalla de un espacio: lista del más antiguo al más reciente, con autor, empresa y hora local en formato `HH:mm`; los mensajes propios a la derecha y los de los demás a la izquierda. Se carga al entrar y se recarga cada 10 segundos. ([#17](https://github.com/danielramireze/dw-test/pull/17))
+- Caja para escribir un mensaje. El mensaje enviado aparece sin esperar la recarga; si el envío falla se muestra el error del servidor y el texto se conserva. En un espacio cerrado la caja no se muestra. ([#17](https://github.com/danielramireze/dw-test/pull/17))
 - Mensajes dentro de un espacio. `GET /api/espacios/{id}/mensajes` los lista del más antiguo al más reciente y `POST /api/espacios/{id}/mensajes` envía uno. Solo los participantes (el dueño del workspace y los invitados) leen y escriben; los demás reciben `403`. ([#16](https://github.com/danielramireze/dw-test/pull/16))
 - No se puede escribir en un espacio cerrado (`409`); sus mensajes se siguen pudiendo leer. ([#16](https://github.com/danielramireze/dw-test/pull/16))
 - Los mensajes de un cliente al que quitaron del espacio se conservan con su nombre, y si lo vuelven a invitar ve el historial completo. Lo confirmó la evaluadora. ([#16](https://github.com/danielramireze/dw-test/pull/16))
