@@ -72,6 +72,19 @@ def _espacio_o_404(conn: sqlite3.Connection, espacio_id: str) -> sqlite3.Row:
     return espacio
 
 
+def espacio_del_participante(
+    espacio_id: str,
+    usuario: sqlite3.Row = Depends(usuario_actual),
+    conn: sqlite3.Connection = Depends(db),
+) -> sqlite3.Row:
+    """Dependencia de lo que pueden hacer los participantes (el dueño del workspace y los invitados):
+    entrega el espacio, o responde 404 si no existe y 403 si el usuario no participa en él."""
+    espacio = _espacio_o_404(conn, espacio_id)
+    if not _puede_ver(conn, usuario, espacio):
+        raise HTTPException(status_code=403, detail="No tienes acceso a este espacio")
+    return espacio
+
+
 def _espacio_del_dueno(
     espacio_id: str,
     usuario: sqlite3.Row = Depends(usuario_actual),
@@ -207,13 +220,9 @@ def crear_espacio(
 
 @router.get("/espacios/{espacio_id}")
 def ver_espacio(
-    espacio_id: str,
-    usuario: sqlite3.Row = Depends(usuario_actual),
+    espacio: sqlite3.Row = Depends(espacio_del_participante),
     conn: sqlite3.Connection = Depends(db),
 ):
-    espacio = _espacio_o_404(conn, espacio_id)
-    if not _puede_ver(conn, usuario, espacio):
-        raise HTTPException(status_code=403, detail="No tienes acceso a este espacio")
     return _detalle(conn, espacio)
 
 

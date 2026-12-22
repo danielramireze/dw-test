@@ -36,3 +36,14 @@ CREATE TABLE IF NOT EXISTS espacio_invitados (
     invitado_en TEXT NOT NULL,
     PRIMARY KEY (espacio_id, usuario_id)
 );
+
+CREATE TABLE IF NOT EXISTS mensajes (
+    id         TEXT PRIMARY KEY,
+    espacio_id TEXT NOT NULL REFERENCES espacios(id),
+    autor_id   TEXT NOT NULL REFERENCES usuarios(id),
+    texto      TEXT NOT NULL,
+    enviado_en TEXT NOT NULL
+);
+
+-- Los mensajes siempre se consultan por espacio y en orden de envío.
+CREATE INDEX IF NOT EXISTS idx_mensajes_espacio ON mensajes (espacio_id, enviado_en);

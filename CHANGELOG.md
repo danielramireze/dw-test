@@ -30,6 +30,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Mensajes dentro de un espacio. `GET /api/espacios/{id}/mensajes` los lista del más antiguo al más reciente y `POST /api/espacios/{id}/mensajes` envía uno. Solo los participantes (el dueño del workspace y los invitados) leen y escriben; los demás reciben `403`. ([#16](https://github.com/danielramireze/dw-test/pull/16))
+- No se puede escribir en un espacio cerrado (`409`); sus mensajes se siguen pudiendo leer. ([#16](https://github.com/danielramireze/dw-test/pull/16))
+- Los mensajes de un cliente al que quitaron del espacio se conservan con su nombre, y si lo vuelven a invitar ve el historial completo. Lo confirmó la evaluadora. ([#16](https://github.com/danielramireze/dw-test/pull/16))
+- Tabla `mensajes` en el esquema, con un índice por espacio y fecha de envío. Una base que ya existía la recibe al reiniciar el backend, sin perder datos. ([#16](https://github.com/danielramireze/dw-test/pull/16))
+- Pruebas de mensajes: permisos de participantes y no participantes, orden, espacio cerrado, validación del texto, y quitar y volver a invitar a un cliente. ([#16](https://github.com/danielramireze/dw-test/pull/16))
 - Pruebas del nombre al abrir un espacio: solo espacios, recorte de los extremos y límites de 1 y 80 caracteres. ([#14](https://github.com/danielramireze/dw-test/pull/14))
 - Invitar a un cliente con `POST /api/espacios/{id}/invitados`. Solo lo puede hacer el dueño del workspace (`403` si no). El usuario debe existir (`404`) y ser cliente (`422`); un cliente ya invitado responde `409`. ([#13](https://github.com/danielramireze/dw-test/pull/13))
 - Quitar a un cliente con `DELETE /api/espacios/{id}/invitados/{usuario_id}`, que responde `204` sin cuerpo. El cliente deja de ver el espacio y su reporte desde su siguiente petición. Quitar a quien no está invitado responde `404`. ([#13](https://github.com/danielramireze/dw-test/pull/13))
