@@ -31,22 +31,24 @@ def _resumen(fila: sqlite3.Row) -> dict:
 
 def _espacios_visibles(conn: sqlite3.Connection, usuario: sqlite3.Row, estatus: Estatus) -> list[sqlite3.Row]:
     """El dueño ve los espacios de su workspace; el cliente, los espacios donde fue invitado."""
+    # Los abiertos se ordenan por fecha de creación y los cerrados por fecha de cierre; el más reciente primero.
+    orden = "e.cerrado_en" if estatus == "cerrado" else "e.creado_en"
     if usuario["tipo"] == "dueno":
         ws = workspace_de(conn, usuario)
         return conn.execute(
-            """
+            f"""
             SELECT e.* FROM espacios e
             WHERE e.workspace_id = ? AND e.estatus = ?
-            ORDER BY e.creado_en DESC
+            ORDER BY {orden} DESC
             """,
             (ws["id"], estatus),
         ).fetchall()
     return conn.execute(
-        """
+        f"""
         SELECT e.* FROM espacios e
         JOIN espacio_invitados ei ON (ei.espacio_id = e.id AND ei.usuario_id = ?)
         WHERE e.estatus = ?
-        ORDER BY e.creado_en DESC
+        ORDER BY {orden} DESC
         """,
         (usuario["id"], estatus),
     ).fetchall()
