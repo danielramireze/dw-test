@@ -8,6 +8,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- La base hace cumplir las llaves foráneas del esquema: rechaza una invitación, un mensaje o un espacio que apunte a algo que no existe. Antes SQLite las ignoraba, porque vienen apagadas y hay que activarlas en cada conexión. La API ya validaba antes de guardar; esto agrega la barrera de la propia base. ([#19](https://github.com/danielramireze/dw-test/pull/19))
+- Los espacios con la misma fecha se listan del creado al último al creado primero. Antes, dos espacios abiertos en el mismo segundo salían en orden inverso, porque las fechas no guardan fracciones de segundo y no había desempate. En la lista de cerrados el desempate también es por orden de creación. ([#19](https://github.com/danielramireze/dw-test/pull/19))
 - La cabecera de un espacio sin invitados dice "Pepsi · sin invitados". Antes decía "Pepsi con sin invitados". ([#18](https://github.com/danielramireze/dw-test/pull/18))
 - El error al cargar un espacio se muestra con el estilo `.error`, como pide la especificación de la interfaz. Antes salía como un título normal. ([#18](https://github.com/danielramireze/dw-test/pull/18))
 - Un valor dañado en la sesión guardada del navegador ya no deja la aplicación en blanco: se descarta y se muestra el login. Antes fallaba en cada recarga hasta borrar el valor a mano. ([#15](https://github.com/danielramireze/dw-test/pull/15))
@@ -27,11 +29,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
+- Índice por usuario en la tabla de invitaciones. La lista de espacios de un cliente va directo a sus invitaciones en lugar de recorrer todos los espacios. Una base que ya existía lo recibe al reiniciar el backend. ([#19](https://github.com/danielramireze/dw-test/pull/19))
 - El cliente HTTP del frontend acepta respuestas `204` sin cuerpo. Antes lanzaba un error al intentar leerlas como JSON; hace falta para quitar invitados (`DELETE /api/espacios/{id}/invitados/{usuario_id}`). ([#11](https://github.com/danielramireze/dw-test/pull/11))
 - Cada prueba del backend usa una base temporal nueva, con los datos de ejemplo intactos. Antes todas compartían una base y el resultado dependía del orden de ejecución. ([#3](https://github.com/danielramireze/dw-test/pull/3))
 
 ### Agregado
 
+- Pruebas de la base de datos: llaves foráneas activas, datos de ejemplo sin referencias rotas e índice por usuario en las invitaciones. Prueba del orden de las listas cuando varios espacios tienen la misma fecha. ([#19](https://github.com/danielramireze/dw-test/pull/19))
 - Sección "Acciones del dueño" en la pantalla de un espacio, visible solo para el dueño del workspace y solo con el espacio abierto. ([#18](https://github.com/danielramireze/dw-test/pull/18))
 - Invitar cliente: un selector con los clientes que todavía no están invitados y el botón "Invitar". El cliente invitado aparece en Participantes sin recargar la página y sale del selector. ([#18](https://github.com/danielramireze/dw-test/pull/18))
 - Quitar a un cliente: botón "Quitar" junto a cada invitado, con confirmación. Al aceptar, el cliente sale de Participantes y vuelve a estar disponible en el selector. ([#18](https://github.com/danielramireze/dw-test/pull/18))
