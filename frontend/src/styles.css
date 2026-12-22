@@ -330,6 +330,58 @@ a {
   font-size: 14px;
 }
 
+.mensajes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 420px;
+  overflow-y: auto;
+}
+/* Los mensajes de los demás van a la izquierda; los del usuario en sesión, a la derecha. */
+.mensaje {
+  align-self: flex-start;
+  max-width: 85%;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.mensaje.propio {
+  align-self: flex-end;
+  text-align: right;
+  background: var(--morado-claro);
+}
+.mensaje .meta {
+  color: var(--gris);
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+.mensaje .meta b {
+  color: var(--tinta);
+}
+.mensaje .texto {
+  white-space: pre-wrap;
+}
+
+.caja-mensaje {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.caja-mensaje input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  font: inherit;
+}
+
 @media (max-width: 900px) {
   .espacio {
     grid-template-columns: 1fr;

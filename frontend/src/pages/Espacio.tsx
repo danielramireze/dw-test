@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { api, ApiError } from "../api";
 import { useSesion } from "../App";
 import type { EspacioDetalle } from "../types";
+import Mensajes from "../components/Mensajes";
 
 export default function Espacio() {
   const { id } = useParams<{ id: string }>();
@@ -83,7 +84,7 @@ export default function Espacio() {
               </li>
             ))}
           </ul>
-          <p className="vacio">La conversación de este espacio está por construirse.</p>
+          <Mensajes espacioId={espacio.id} usuarioId={usuarioId} cerrado={espacio.estatus === "cerrado"} />
         </aside>
       </div>
     </>

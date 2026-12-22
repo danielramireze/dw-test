@@ -1,4 +1,4 @@
-import type { EspacioDetalle, EspacioResumen, EstatusEspacio, Reporte, Usuario, Workspace } from "./types";
+import type { EspacioDetalle, EspacioResumen, EstatusEspacio, Mensaje, Reporte, Usuario, Workspace } from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -71,6 +71,13 @@ export const api = {
   reportes: (usuarioId: string) => request<Reporte[]>("/api/reportes", usuarioId),
   crearEspacio: (usuarioId: string, datos: { nombre: string; reporte_id: string; invitados: string[] }) =>
     request<EspacioResumen>("/api/espacios", usuarioId, { method: "POST", body: JSON.stringify(datos) }),
+  mensajes: (usuarioId: string, espacioId: string) =>
+    request<Mensaje[]>(`/api/espacios/${encodeURIComponent(espacioId)}/mensajes`, usuarioId),
+  enviarMensaje: (usuarioId: string, espacioId: string, texto: string) =>
+    request<Mensaje>(`/api/espacios/${encodeURIComponent(espacioId)}/mensajes`, usuarioId, {
+      method: "POST",
+      body: JSON.stringify({ texto }),
+    }),
   urlReporteHtml: (reporteId: string, usuarioId: string) =>
     `/api/reportes/${encodeURIComponent(reporteId)}/html?usuario_id=${encodeURIComponent(usuarioId)}`,
 };
