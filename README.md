@@ -12,9 +12,20 @@ Lo que ya existe:
 - Workspace del dueño: métrica de espacios abiertos, lista de espacios abiertos, lista de espacios cerrados y formulario para abrir un espacio nuevo.
 - Vista del cliente: espacios a los que fue invitado.
 - Detalle de un espacio: reporte embebido y lista de participantes.
+- Mensajes dentro de un espacio, entre el dueño y los clientes invitados.
+- Acciones del dueño en un espacio: invitar clientes, quitarlos y cerrar el espacio.
 - Pruebas de backend con pytest.
 
-Lo que falta por construir está descrito en `docs/reglas_negocio.md` (sección "Por construir") y en `docs/especificacion_ui.md`.
+Los mensajes y las acciones del dueño eran la parte por construir. Sus reglas están en `docs/reglas_negocio.md` (sección "Por construir") y la pantalla, en `docs/especificacion_ui.md`.
+
+## Entrega de la prueba
+
+| Qué | Dónde |
+| --- | --- |
+| Defectos encontrados, del más grave al menos grave | `docs/hallazgos.csv` |
+| Pruebas automáticas | `backend/tests/` |
+| Decisiones tomadas, preguntas hechas a la evaluadora y límites conocidos | `docs/decisiones.md` |
+| Historial de cambios, con el pull request de cada uno | `CHANGELOG.md` |
 
 ## Stack
 
@@ -105,21 +116,29 @@ backend/
     routers/
       usuarios.py    # GET /api/usuarios, GET /api/me
       workspace.py   # GET /api/workspace
-      espacios.py    # GET/POST /api/espacios, GET /api/espacios/{id}
+      espacios.py    # GET/POST /api/espacios, GET /api/espacios/{id},
+                     # POST /api/espacios/{id}/cerrar,
+                     # GET /api/espacios/{id}/invitables,
+                     # POST /api/espacios/{id}/invitados,
+                     # DELETE /api/espacios/{id}/invitados/{usuario_id}
+      mensajes.py    # GET/POST /api/espacios/{id}/mensajes
       reportes.py    # GET /api/reportes, GET /api/reportes/{id}/html
   reportes/          # archivos HTML de los reportes
-  tests/
+  tests/             # una base temporal nueva por prueba (conftest.py)
 frontend/
   src/
     api.ts           # cliente HTTP
     types.ts         # tipos compartidos con el back
     App.tsx          # sesión y rutas
     pages/           # Login, Workspace, MisEspacios, Espacio
-    components/      # Layout, ListaEspacios, NuevoEspacio
+    components/      # Layout, ListaEspacios, NuevoEspacio, Mensajes, AccionesDueno
 docs/
   reglas_negocio.md
   diccionario_datos.md
   especificacion_ui.md
+  hallazgos.csv      # defectos encontrados en el proyecto recibido
+  decisiones.md      # decisiones tomadas durante la prueba
+CHANGELOG.md
 ```
 
 ## Autenticación
