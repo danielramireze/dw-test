@@ -106,6 +106,117 @@ def test_nombre_vacio_regresa_422(client):
     assert resp.status_code == 422
 
 
+def _totales() -> tuple[int, int]:
+    """Cuenta espacios e invitaciones directo en la base, para comprobar que un rechazo no creó nada."""
+    conn = get_conn()
+    try:
+        espacios = conn.execute("SELECT COUNT(*) FROM espacios").fetchone()[0]
+        invitaciones = conn.execute("SELECT COUNT(*) FROM espacio_invitados").fetchone()[0]
+        return espacios, invitaciones
+    finally:
+        conn.close()
+
+
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        pytest.param({"nombre": "Reporte ajeno", "reporte_id": "rep-004"}, id="reporte de otro workspace"),
+        pytest.param({"nombre": "Reporte fantasma", "reporte_id": "rep-nope"}, id="reporte inexistente"),
+        pytest.param({"nombre": "Reporte vacío", "reporte_id": ""}, id="reporte vacío"),
+        pytest.param({"nombre": "Sin reporte"}, id="sin reporte_id"),
+    ],
+)
+def test_reporte_invalido_regresa_422_y_no_crea_el_espacio(client, cuerpo):
+    antes = _totales()
+    resp = client.post("/api/espacios", json=cuerpo, headers=como("u-laura"))
+    assert resp.status_code == 422
+    assert _totales() == antes
+
+
+def test_cada_dueno_solo_abre_espacios_con_reportes_de_su_workspace(client):
+    conn = get_conn()
+    try:
+        duenos = conn.execute("SELECT id AS workspace_id, dueno_id FROM workspaces").fetchall()
+        reportes = conn.execute("SELECT id, workspace_id FROM reportes").fetchall()
+    finally:
+        conn.close()
+    assert len(duenos) > 1, "los datos de ejemplo deben traer más de un workspace"
+
+    for dueno in duenos:
+        for reporte in reportes:
+            esperado = 201 if reporte["workspace_id"] == dueno["workspace_id"] else 422
+            resp = client.post(
+                "/api/espacios",
+                json={"nombre": "Prueba", "reporte_id": reporte["id"]},
+                headers=como(dueno["dueno_id"]),
+            )
+            assert resp.status_code == esperado, f"{dueno['dueno_id']} con {reporte['id']}"
+
+
+@pytest.mark.parametrize(
+    "invitados, esperado",
+    [
+        pytest.param(["u-nadie"], 404, id="invitado inexistente"),
+        pytest.param(["u-diego"], 422, id="invitado que es otro dueño"),
+        pytest.param(["u-laura"], 422, id="la dueña se invita a sí misma"),
+        pytest.param(["u-marta", "u-nadie"], 404, id="uno válido y uno inexistente"),
+        pytest.param(["u-marta", "u-diego"], 422, id="uno válido y uno que no es cliente"),
+        pytest.param(["u-diego", "u-nadie"], 404, id="uno que no es cliente y uno inexistente"),
+        pytest.param(["u-nadie", "u-diego"], 404, id="uno inexistente y uno que no es cliente"),
+    ],
+)
+def test_invitado_invalido_no_crea_nada(client, invitados, esperado):
+    antes = _totales()
+    resp = client.post(
+        "/api/espacios",
+        json={"nombre": "Con invitado inválido", "reporte_id": "rep-001", "invitados": invitados},
+        headers=como("u-laura"),
+    )
+    assert resp.status_code == esperado
+    assert _totales() == antes
+
+
+def test_ningun_usuario_que_no_sea_cliente_puede_ser_invitado(client):
+    conn = get_conn()
+    try:
+        no_clientes = [f["id"] for f in conn.execute("SELECT id FROM usuarios WHERE tipo != 'cliente'")]
+    finally:
+        conn.close()
+    assert no_clientes, "los datos de ejemplo deben traer usuarios que no son clientes"
+
+    for usuario_id in no_clientes:
+        resp = client.post(
+            "/api/espacios",
+            json={"nombre": "Prueba", "reporte_id": "rep-001", "invitados": [usuario_id]},
+            headers=como("u-laura"),
+        )
+        assert resp.status_code == 422, usuario_id
+
+
+def test_invitado_repetido_se_invita_una_sola_vez(client):
+    resp = client.post(
+        "/api/espacios",
+        json={"nombre": "Repetido", "reporte_id": "rep-001", "invitados": ["u-marta", "u-marta"]},
+        headers=como("u-laura"),
+    )
+    assert resp.status_code == 201
+
+    detalle = client.get(f"/api/espacios/{resp.json()['id']}", headers=como("u-laura"))
+    assert [i["id"] for i in detalle.json()["invitados"]] == ["u-marta"]
+
+
+def test_espacio_sin_invitados_se_crea(client):
+    resp = client.post(
+        "/api/espacios",
+        json={"nombre": "Sin invitados", "reporte_id": "rep-001"},
+        headers=como("u-laura"),
+    )
+    assert resp.status_code == 201
+
+    detalle = client.get(f"/api/espacios/{resp.json()['id']}", headers=como("u-laura"))
+    assert detalle.json()["invitados"] == []
+
+
 def test_invitado_ve_detalle(client):
     resp = client.get("/api/espacios/esp-001", headers=como("u-marta"))
     assert resp.status_code == 200
