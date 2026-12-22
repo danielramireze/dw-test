@@ -170,6 +170,48 @@ def _totales() -> tuple[int, int]:
 
 
 @pytest.mark.parametrize(
+    "nombre",
+    [" ", "     ", "\t", "\n", " \t \n ", "\u00a0", "\u3000"],
+    ids=["un espacio", "varios espacios", "tabulador", "salto de línea", "mezcla", "espacio duro", "espacio ideográfico"],
+)
+def test_nombre_solo_con_espacios_regresa_422_y_no_crea_el_espacio(client, nombre):
+    antes = _totales()
+    resp = client.post(
+        "/api/espacios", json={"nombre": nombre, "reporte_id": "rep-001"}, headers=como("u-laura")
+    )
+    assert resp.status_code == 422
+    assert _totales() == antes
+
+
+def test_el_nombre_se_guarda_sin_los_espacios_de_los_extremos(client):
+    resp = client.post(
+        "/api/espacios", json={"nombre": "  Lanzamiento  de verano \n", "reporte_id": "rep-001"}, headers=como("u-laura")
+    )
+    assert resp.status_code == 201
+    # Los espacios interiores se conservan tal cual.
+    assert resp.json()["nombre"] == "Lanzamiento  de verano"
+    detalle = client.get(f"/api/espacios/{resp.json()['id']}", headers=como("u-laura")).json()
+    assert detalle["nombre"] == "Lanzamiento  de verano"
+
+
+@pytest.mark.parametrize(
+    "nombre, esperado",
+    [("a", 201), ("a" * 80, 201), ("a" * 81, 422), ("  " + "a" * 80 + "  ", 201), ("  " + "a" * 81 + "  ", 422)],
+    ids=["1 carácter", "80 caracteres", "81 caracteres", "80 con espacios alrededor", "81 con espacios alrededor"],
+)
+def test_la_longitud_del_nombre_se_mide_sin_los_espacios_de_los_extremos(client, nombre, esperado):
+    antes = _totales()
+    resp = client.post(
+        "/api/espacios", json={"nombre": nombre, "reporte_id": "rep-001"}, headers=como("u-laura")
+    )
+    assert resp.status_code == esperado
+    if esperado == 201:
+        assert resp.json()["nombre"] == nombre.strip()
+    else:
+        assert _totales() == antes
+
+
+@pytest.mark.parametrize(
     "cuerpo",
     [
         pytest.param({"nombre": "Reporte ajeno", "reporte_id": "rep-004"}, id="reporte de otro workspace"),
