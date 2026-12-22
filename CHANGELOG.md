@@ -8,6 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- El HTML de un reporte solo se entrega al dueño del workspace del reporte o a un cliente invitado a un espacio que lo use. Antes lo recibía cualquiera, incluso con un usuario inexistente. Ahora responde `401` sin usuario válido, `404` si el reporte no existe y `403` sin permiso. ([#5](https://github.com/danielramireze/dw-test/pull/5))
 - Un cliente solo lista los espacios donde está invitado. Antes veía los espacios de todos los workspaces, lo que rompía la regla central de `docs/reglas_negocio.md`. ([#2](https://github.com/danielramireze/dw-test/pull/2))
 - El comando `pytest` que indica el README ya funciona. Antes fallaba con `ModuleNotFoundError: No module named 'app'` y solo servía `python -m pytest`. ([#3](https://github.com/danielramireze/dw-test/pull/3))
 - El frontend arranca con `docker compose up --build`. Antes fallaba con `vite: Permission denied` porque la imagen copiaba el `node_modules` local. ([26ccc5a](https://github.com/danielramireze/dw-test/commit/26ccc5a))
@@ -18,6 +19,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Pruebas del permiso para ver un reporte: dueño propio y ajeno, cliente invitado y no invitado, usuario ausente o inexistente y reporte inexistente. ([#5](https://github.com/danielramireze/dw-test/pull/5))
 - Pruebas de la lista de espacios del cliente: cada cliente ve solo donde está invitado, un cliente sin invitaciones recibe lista vacía y un espacio nuevo solo lo lista su invitado. ([#2](https://github.com/danielramireze/dw-test/pull/2))
 
 ## [0.1.0] - 2026-12-21
