@@ -18,6 +18,58 @@ def test_dueno_lista_sus_cerrados(client):
     assert ids == {"esp-005", "esp-006", "esp-007"}
 
 
+def _ids(client, usuario_id: str, estatus: str) -> list[str]:
+    """Ids de la lista de espacios de un usuario, en el orden en que los devuelve la API."""
+    resp = client.get(f"/api/espacios?estatus={estatus}", headers=como(usuario_id))
+    assert resp.status_code == 200
+    return [e["id"] for e in resp.json()]
+
+
+def test_dueno_lista_abiertos_por_fecha_de_creacion_mas_reciente_primero(client):
+    # Creados: esp-003 en agosto, esp-002 en julio, esp-001 en junio y esp-004 en mayo.
+    assert _ids(client, "u-laura", "abierto") == ["esp-003", "esp-002", "esp-001", "esp-004"]
+
+
+def test_dueno_lista_cerrados_por_fecha_de_cierre_mas_reciente_primero(client):
+    # Cerrados: esp-007 el 15 de mayo, esp-005 el 30 de abril y esp-006 el 10 de abril.
+    # Por fecha de creación el orden sería el inverso: esp-006, esp-005, esp-007.
+    assert _ids(client, "u-laura", "cerrado") == ["esp-007", "esp-005", "esp-006"]
+
+
+def test_cliente_lista_abiertos_por_fecha_de_creacion_mas_reciente_primero(client):
+    # Sofía: esp-003 creado en agosto, esp-002 en julio y esp-008 en junio.
+    assert _ids(client, "u-sofia", "abierto") == ["esp-003", "esp-002", "esp-008"]
+
+
+def test_cliente_lista_cerrados_por_fecha_de_cierre_mas_reciente_primero(client):
+    # En los datos de ejemplo ningún cliente tiene más de un espacio cerrado: se invita a Sofía a otros dos.
+    conn = get_conn()
+    try:
+        conn.executemany(
+            "INSERT INTO espacio_invitados VALUES (?, 'u-sofia', '2024-01-01T00:00:00Z')",
+            [("esp-005",), ("esp-007",)],
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    assert _ids(client, "u-sofia", "cerrado") == ["esp-007", "esp-005", "esp-006"]
+
+
+@pytest.mark.parametrize("estatus, campo", [("abierto", "creado_en"), ("cerrado", "cerrado_en")])
+def test_las_listas_de_todos_los_usuarios_salen_ordenadas(client, estatus, campo):
+    conn = get_conn()
+    try:
+        usuarios = [f["id"] for f in conn.execute("SELECT id FROM usuarios")]
+    finally:
+        conn.close()
+
+    for usuario_id in usuarios:
+        resp = client.get(f"/api/espacios?estatus={estatus}", headers=como(usuario_id))
+        fechas = [e[campo] for e in resp.json()]
+        assert fechas == sorted(fechas, reverse=True), f"lista de {estatus}s de {usuario_id}"
+
+
 def _espacios_por_cliente(estatus: str) -> dict[str, set[str]]:
     """Lee directo de la base, sin pasar por la API, a qué espacios está invitado cada cliente."""
     conn = get_conn()
