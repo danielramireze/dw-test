@@ -23,6 +23,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Archivo `docs/hallazgos.csv` con los 31 defectos encontrados en el proyecto recibido, ordenados del más grave al menos grave. Cada fila indica dónde está, qué regla o documento incumple, por qué se le asignó esa gravedad, cómo se comprobó y si está corregido, con enlace al pull request. ([#10](https://github.com/danielramireze/dw-test/pull/10))
 - Pruebas del orden de las listas de espacios: abiertos por fecha de creación y cerrados por fecha de cierre, para dueño y cliente. Las pruebas que ya existían comparaban conjuntos y no verificaban el orden. ([#8](https://github.com/danielramireze/dw-test/pull/8))
 - Pruebas de la métrica de espacios abiertos: valor por dueño, coincidencia con la lista de abiertos y aumento al abrir un espacio. La prueba que ya existía no comprobaba nada porque no tenía `assert`. ([#7](https://github.com/danielramireze/dw-test/pull/7))
 - Pruebas de las validaciones al abrir un espacio: reporte ajeno, inexistente, vacío o ausente; invitado inexistente o que no es cliente; invitado repetido y espacio sin invitados. ([#6](https://github.com/danielramireze/dw-test/pull/6))
