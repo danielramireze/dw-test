@@ -123,11 +123,10 @@ def crear_espacio(
         "VALUES (?, ?, ?, ?, 'abierto', ?, NULL)",
         (espacio_id, ws["id"], datos.reporte_id, datos.nombre.strip(), creado),
     )
-    for usuario_id in invitados:
-        conn.execute(
-            "INSERT INTO espacio_invitados (espacio_id, usuario_id, invitado_en) VALUES (?, ?, ?)",
-            (espacio_id, usuario_id, creado),
-        )
+    conn.executemany(
+        "INSERT INTO espacio_invitados (espacio_id, usuario_id, invitado_en) VALUES (?, ?, ?)",
+        [(espacio_id, usuario_id, creado) for usuario_id in invitados],
+    )
     conn.commit()
     fila = conn.execute("SELECT * FROM espacios WHERE id = ?", (espacio_id,)).fetchone()
     return _resumen(fila)
