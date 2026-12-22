@@ -1,10 +1,10 @@
 # Registro de cambios
 
-Cambios hechos al proyecto a partir de la versión recibida. Cada entrada enlaza al pull request donde se hizo el cambio.
+Cambios hechos al proyecto a partir de la versión recibida. Cada entrada enlaza al pull request donde se hizo el cambio; la única hecha sin pull request enlaza a su commit.
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
-## [Sin publicar]
+## [0.2.0] - 2026-12-22
 
 ### Corregido
 
@@ -21,7 +21,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 - La sesión solo se cierra cuando el servidor responde `401` (el usuario ya no existe). Antes se cerraba con cualquier fallo, también por un corte de red momentáneo o un error del servidor. ([#15](https://github.com/danielramireze/dw-test/pull/15))
 - Las pantallas de inicio se protegen por rol: un cliente que abre `/workspace` va a sus espacios y un dueño que abre `/espacios` va a su workspace. Antes veían la pantalla del otro rol con un error o con un texto que no les correspondía. ([#15](https://github.com/danielramireze/dw-test/pull/15))
 - Un nombre de espacio formado solo por espacios se rechaza con `422`. Antes se creaba un espacio con el nombre vacío, porque la longitud se validaba antes de recortar los espacios. El formulario muestra "Escribe el nombre del espacio" sin enviar la petición. ([#14](https://github.com/danielramireze/dw-test/pull/14))
-- Los errores que muestra el frontend ya no salen crudos ni en inglés. Un fallo de red se muestra como "No se pudo conectar con el servidor" (antes "Failed to fetch"); un `422` de validación muestra el mensaje del servidor por campo (antes "Unprocessable Entity"); y un error sin mensaje muestra un texto en español con el código. ([#11](https://github.com/danielramireze/dw-test/pull/11))
+- Los errores de red y los errores sin mensaje del servidor ya no salen crudos ni en inglés. Un fallo de red se muestra como "No se pudo conectar con el servidor" (antes "Failed to fetch"); un `422` de validación muestra el mensaje del servidor por campo (antes "Unprocessable Entity"); y un error sin mensaje muestra un texto en español con el código. ([#11](https://github.com/danielramireze/dw-test/pull/11))
 - Los ids se codifican al armar las URLs de la API en el frontend. Antes un id con `?` o `/` cambiaba la petición. ([#11](https://github.com/danielramireze/dw-test/pull/11))
 - La pantalla del workspace muestra un mensaje de error con un botón "Reintentar" cuando falla la carga. Antes se quedaba en "Cargando tu workspace..." para siempre, por ejemplo si el servidor fallaba o si un cliente abría `/workspace`. ([#9](https://github.com/danielramireze/dw-test/pull/9))
 - La lista de espacios cerrados se ordena por fecha de cierre, el más reciente primero, tanto para el dueño como para el cliente. Antes se ordenaba por fecha de creación. La lista de abiertos sigue ordenada por fecha de creación. ([#8](https://github.com/danielramireze/dw-test/pull/8))
@@ -34,6 +34,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
+- El README describe el estado final del proyecto: funciones construidas, estructura de archivos y rutas nuevas, y dónde está cada entregable. ([#22](https://github.com/danielramireze/dw-test/pull/22))
+- La versión del backend y del frontend pasa a `0.2.0`. ([#22](https://github.com/danielramireze/dw-test/pull/22))
 - Cinco pruebas existentes comprueban más de lo que comprobaban. Las de invitar y de enviar un mensaje verifican que `invitado_en` y `enviado_en` son el momento real, en UTC, y no solo que tienen el formato correcto. Las del historial de un cliente recién invitado y de uno reinvitado ponen cada paso a una hora distinta; antes todo ocurría en el mismo segundo y no habrían detectado un servidor que ocultara los mensajes anteriores a la invitación. La de los mensajes de un cliente quitado verifica que quitar responde `204`. ([#21](https://github.com/danielramireze/dw-test/pull/21))
 - El comentario de `_espacio_del_dueno` aclara la excepción al orden de los códigos: un cuerpo que no es JSON válido recibe `422` antes de revisar permisos. ([#21](https://github.com/danielramireze/dw-test/pull/21))
 - Índice por usuario en la tabla de invitaciones. La lista de espacios de un cliente va directo a sus invitaciones en lugar de recorrer todos los espacios. Una base que ya existía lo recibe al reiniciar el backend. ([#19](https://github.com/danielramireze/dw-test/pull/19))
@@ -42,6 +44,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Documento `docs/decisiones.md`: las preguntas hechas a la evaluadora y cómo se aplicó cada respuesta, el endpoint agregado para el selector de clientes, las decisiones tomadas sin preguntar, cómo leer el archivo de hallazgos y los límites conocidos. ([#22](https://github.com/danielramireze/dw-test/pull/22))
+- Tres defectos más en `docs/hallazgos.csv` (H32, H33 y H34), encontrados en la revisión final. Los tres venían en el proyecto recibido, son de gravedad baja y quedan sin corregir. El archivo suma 34. ([#22](https://github.com/danielramireze/dw-test/pull/22))
 - Pruebas de la base de datos: llaves foráneas activas, datos de ejemplo sin referencias rotas e índice por usuario en las invitaciones. Prueba del orden de las listas cuando varios espacios tienen la misma fecha. ([#19](https://github.com/danielramireze/dw-test/pull/19))
 - Sección "Acciones del dueño" en la pantalla de un espacio, visible solo para el dueño del workspace y solo con el espacio abierto. ([#18](https://github.com/danielramireze/dw-test/pull/18))
 - Invitar cliente: un selector con los clientes que todavía no están invitados y el botón "Invitar". El cliente invitado aparece en Participantes sin recargar la página y sale del selector. ([#18](https://github.com/danielramireze/dw-test/pull/18))
