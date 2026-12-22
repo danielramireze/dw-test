@@ -70,6 +70,43 @@ def test_las_listas_de_todos_los_usuarios_salen_ordenadas(client, estatus, campo
         assert fechas == sorted(fechas, reverse=True), f"lista de {estatus}s de {usuario_id}"
 
 
+def test_los_espacios_del_mismo_segundo_salen_del_mas_reciente_al_mas_antiguo(client, monkeypatch):
+    # Las fechas no guardan fracciones de segundo: se fija el reloj para que todos empaten.
+    monkeypatch.setattr("app.routers.espacios.ahora", lambda: "2099-01-01T00:00:00Z")
+    conn = get_conn()
+    try:
+        workspaces = conn.execute(
+            "SELECT w.dueno_id, MIN(r.id) AS reporte_id FROM workspaces w "
+            "JOIN reportes r ON r.workspace_id = w.id GROUP BY w.id"
+        ).fetchall()
+        cliente = conn.execute("SELECT id FROM usuarios WHERE tipo = 'cliente' ORDER BY id").fetchone()["id"]
+    finally:
+        conn.close()
+    assert workspaces, "los datos de ejemplo deben traer workspaces con reportes"
+
+    for ws in workspaces:
+        creados = []
+        for n in range(4):
+            resp = client.post(
+                "/api/espacios",
+                json={"nombre": f"Empate {n}", "reporte_id": ws["reporte_id"], "invitados": [cliente]},
+                headers=como(ws["dueno_id"]),
+            )
+            assert resp.status_code == 201
+            creados.append(resp.json()["id"])
+        esperado = creados[::-1]
+
+        # Abiertos: gana el creado al último, para el dueño y para el cliente invitado.
+        assert _ids(client, ws["dueno_id"], "abierto")[:4] == esperado, ws["dueno_id"]
+        assert [i for i in _ids(client, cliente, "abierto") if i in creados] == esperado
+
+        # Cerrados en el mismo segundo: el desempate es el mismo.
+        for espacio_id in creados:
+            assert client.post(f"/api/espacios/{espacio_id}/cerrar", headers=como(ws["dueno_id"])).status_code == 200
+        assert _ids(client, ws["dueno_id"], "cerrado")[:4] == esperado, ws["dueno_id"]
+        assert [i for i in _ids(client, cliente, "cerrado") if i in creados] == esperado
+
+
 def _espacios_por_cliente(estatus: str) -> dict[str, set[str]]:
     """Lee directo de la base, sin pasar por la API, a qué espacios está invitado cada cliente."""
     conn = get_conn()

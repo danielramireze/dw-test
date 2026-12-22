@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS espacio_invitados (
     PRIMARY KEY (espacio_id, usuario_id)
 );
 
+-- La lista de espacios de un cliente parte de sus invitaciones; la llave primaria empieza por espacio_id y no sirve para eso.
+CREATE INDEX IF NOT EXISTS idx_invitados_usuario ON espacio_invitados (usuario_id, espacio_id);
+
 CREATE TABLE IF NOT EXISTS mensajes (
     id         TEXT PRIMARY KEY,
     espacio_id TEXT NOT NULL REFERENCES espacios(id),

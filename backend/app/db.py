@@ -13,6 +13,9 @@ def get_conn() -> sqlite3.Connection:
     # check_same_thread=False: FastAPI resuelve dependencias y endpoints en hilos distintos.
     conn = sqlite3.connect(DATABASE_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    # SQLite trae las llaves foráneas apagadas y el ajuste vale solo para esta conexión:
+    # sin esto, los REFERENCES del esquema no se hacen cumplir.
+    conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
 
