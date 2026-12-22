@@ -1,7 +1,8 @@
 import re
+from datetime import datetime, timezone
 
 import pytest
-from conftest import como
+from conftest import como, es_de_ahora
 
 from app.db import get_conn
 
@@ -67,6 +68,7 @@ def _quitar(client, espacio_id: str, usuario_id: str, como_quien: str):
 
 
 def test_dueno_invita_a_un_cliente(client):
+    inicio = datetime.now(timezone.utc)
     resp = _invitar(client, "esp-001", "u-ruben", "u-laura")
 
     assert resp.status_code == 201
@@ -74,6 +76,8 @@ def test_dueno_invita_a_un_cliente(client):
     assert datos.keys() == {"id", "nombre", "empresa", "invitado_en"}
     assert (datos["id"], datos["nombre"], datos["empresa"]) == ("u-ruben", "Rubén Ortega", "Walmart")
     assert re.match(FORMATO_FECHA, datos["invitado_en"])
+    # invitado_en es el momento de la invitación, en UTC.
+    assert es_de_ahora(datos["invitado_en"], inicio)
     # El detalle del espacio lo lista con los mismos datos que devolvió la invitación.
     detalle = client.get("/api/espacios/esp-001", headers=como("u-laura")).json()
     assert datos in detalle["invitados"]

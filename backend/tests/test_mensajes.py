@@ -1,7 +1,8 @@
 import re
+from datetime import datetime, timezone
 
 import pytest
-from conftest import como
+from conftest import como, es_de_ahora
 
 from app.db import get_conn
 from app.routers.mensajes import LONGITUD_MAXIMA
@@ -48,6 +49,12 @@ def _enviar(client, espacio_id: str, usuario_id: str, texto: str = "Hola"):
     return client.post(f"/api/espacios/{espacio_id}/mensajes", json={"texto": texto}, headers=como(usuario_id))
 
 
+def _fijar_reloj(monkeypatch, fecha: str) -> None:
+    """Hace que lo que se guarde a partir de aquí (mensajes, invitaciones) lleve esta fecha."""
+    monkeypatch.setattr("app.routers.espacios.ahora", lambda: fecha)
+    monkeypatch.setattr("app.routers.mensajes.ahora", lambda: fecha)
+
+
 def _textos(client, espacio_id: str, usuario_id: str) -> list[str]:
     resp = _leer(client, espacio_id, usuario_id)
     assert resp.status_code == 200
@@ -69,6 +76,7 @@ def test_un_espacio_sin_mensajes_regresa_lista_vacia(client):
     ids=["dueña", "cliente invitado"],
 )
 def test_un_participante_envia_un_mensaje(client, usuario_id, nombre, empresa):
+    inicio = datetime.now(timezone.utc)
     resp = _enviar(client, "esp-001", usuario_id, "¿Ya vieron la página 3?")
 
     assert resp.status_code == 201
@@ -77,6 +85,8 @@ def test_un_participante_envia_un_mensaje(client, usuario_id, nombre, empresa):
     assert mensaje.keys() == {"id", "texto", "enviado_en", "autor"}
     assert mensaje["texto"] == "¿Ya vieron la página 3?"
     assert re.match(FORMATO_FECHA, mensaje["enviado_en"])
+    # enviado_en es el momento del envío, en UTC.
+    assert es_de_ahora(mensaje["enviado_en"], inicio)
     assert mensaje["autor"] == {"id": usuario_id, "nombre": nombre, "empresa": empresa}
     # La lista devuelve el mismo mensaje, con la misma forma.
     assert _leer(client, "esp-001", usuario_id).json() == [mensaje]
@@ -277,7 +287,7 @@ def test_el_cliente_quitado_deja_de_leer_y_escribir_mensajes(client):
 
 def test_los_mensajes_de_un_cliente_quitado_se_conservan_con_su_nombre(client):
     _enviar(client, "esp-009", "u-elena", "Mi comentario")
-    client.delete("/api/espacios/esp-009/invitados/u-elena", headers=como("u-diego"))
+    assert client.delete("/api/espacios/esp-009/invitados/u-elena", headers=como("u-diego")).status_code == 204
 
     mensajes = _leer(client, "esp-009", "u-diego").json()
 
@@ -285,13 +295,19 @@ def test_los_mensajes_de_un_cliente_quitado_se_conservan_con_su_nombre(client):
     assert mensajes[0]["autor"] == {"id": "u-elena", "nombre": "Elena Paz", "empresa": "Soriana"}
 
 
-def test_un_cliente_reinvitado_ve_el_historial_completo(client):
+def test_un_cliente_reinvitado_ve_el_historial_completo(client, monkeypatch):
+    # Cada paso ocurre a una hora distinta: la nueva invitación es posterior a todos los mensajes,
+    # así que un servidor que mostrara solo lo enviado desde la invitación no pasaría la prueba.
+    _fijar_reloj(monkeypatch, "2099-01-01T10:00:00Z")
     _enviar(client, "esp-009", "u-elena", "antes de que me quitaran")
-    client.delete("/api/espacios/esp-009/invitados/u-elena", headers=como("u-diego"))
+    assert client.delete("/api/espacios/esp-009/invitados/u-elena", headers=como("u-diego")).status_code == 204
+    _fijar_reloj(monkeypatch, "2099-01-01T11:00:00Z")
     _enviar(client, "esp-009", "u-diego", "mientras no estaba")
 
+    _fijar_reloj(monkeypatch, "2099-01-01T12:00:00Z")
     resp = client.post("/api/espacios/esp-009/invitados", json={"usuario_id": "u-elena"}, headers=como("u-diego"))
     assert resp.status_code == 201
+    assert resp.json()["invitado_en"] == "2099-01-01T12:00:00Z"
 
     # Ve lo anterior, lo que se escribió en su ausencia, y puede volver a escribir.
     assert _textos(client, "esp-009", "u-elena") == ["antes de que me quitaran", "mientras no estaba"]
@@ -299,10 +315,14 @@ def test_un_cliente_reinvitado_ve_el_historial_completo(client):
     assert _textos(client, "esp-009", "u-diego") == ["antes de que me quitaran", "mientras no estaba", "ya volví"]
 
 
-def test_un_cliente_recien_invitado_ve_los_mensajes_anteriores(client):
+def test_un_cliente_recien_invitado_ve_los_mensajes_anteriores(client, monkeypatch):
+    _fijar_reloj(monkeypatch, "2099-01-01T10:00:00Z")
     _enviar(client, "esp-001", "u-laura", "antes de invitar a Rubén")
     assert _leer(client, "esp-001", "u-ruben").status_code == 403
 
-    client.post("/api/espacios/esp-001/invitados", json={"usuario_id": "u-ruben"}, headers=como("u-laura"))
+    # La invitación es posterior al mensaje.
+    _fijar_reloj(monkeypatch, "2099-01-01T12:00:00Z")
+    resp = client.post("/api/espacios/esp-001/invitados", json={"usuario_id": "u-ruben"}, headers=como("u-laura"))
+    assert resp.status_code == 201
 
     assert _textos(client, "esp-001", "u-ruben") == ["antes de invitar a Rubén"]

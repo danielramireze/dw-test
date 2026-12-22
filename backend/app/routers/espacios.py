@@ -95,7 +95,8 @@ def _espacio_del_dueno(
     usuario no es el dueño de su workspace.
 
     Al ser una dependencia se resuelve antes de validar el cuerpo de la petición, así que quien no tiene
-    permiso recibe 403 aunque mande datos inválidos.
+    permiso recibe 403 aunque mande datos inválidos. La excepción es un cuerpo que no es JSON válido:
+    FastAPI lo rechaza con 422 al leerlo, antes de resolver las dependencias.
     """
     espacio = _espacio_o_404(conn, espacio_id)
     es_dueno = conn.execute(

@@ -57,7 +57,7 @@ export default function NuevoEspacio({ usuarioId, onCreado, onCancelar }: Props)
   return (
     <form className="tarjeta formulario" onSubmit={enviar}>
       <div className="seccion">NUEVO</div>
-      <h3>Abrir nuevo epacio</h3>
+      <h3>Abrir nuevo espacio</h3>
 
       <label>
         Nombre del espacio

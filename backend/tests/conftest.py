@@ -1,5 +1,6 @@
 import os
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -26,3 +27,9 @@ def client(tmp_path, monkeypatch):
 def como(usuario_id: str) -> dict:
     """Headers para actuar como un usuario del seed."""
     return {"X-User-Id": usuario_id}
+
+
+def es_de_ahora(fecha: str, inicio: datetime) -> bool:
+    """Comprueba que una fecha devuelta por la API (UTC, sin fracciones de segundo) cae entre `inicio` y este momento."""
+    valor = datetime.strptime(fecha, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    return inicio.replace(microsecond=0) <= valor <= datetime.now(timezone.utc) + timedelta(seconds=1)
