@@ -8,6 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- El título del formulario para abrir un espacio dice "Abrir nuevo espacio". Antes decía "Abrir nuevo epacio". ([#21](https://github.com/danielramireze/dw-test/pull/21))
 - Un cliente al que quitan del espacio con la pantalla abierta deja de ver todo el espacio, también el reporte que ya tenía cargado: en su siguiente recarga de mensajes (10 segundos como máximo) la pantalla pasa a "No tienes acceso a este espacio". Antes solo se le borraban los mensajes. ([#20](https://github.com/danielramireze/dw-test/pull/20))
 - La pantalla de un espacio se actualiza cuando el servidor rechaza una acción porque el espacio cambió desde otra sesión (`403`, `404` o `409`): si lo cerraron, pasa a cerrado; si cambiaron los invitados, se actualiza la lista. El mensaje del servidor sigue a la vista. Antes mostraba el error y seguía con los datos viejos hasta recargar la página. ([#20](https://github.com/danielramireze/dw-test/pull/20))
 - Una petición que nunca responde se cancela a los 15 segundos y muestra "El servidor tardó demasiado en responder". Antes la sección de mensajes podía quedarse en "Cargando mensajes..." indefinidamente. ([#20](https://github.com/danielramireze/dw-test/pull/20))
@@ -33,6 +34,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
+- Cinco pruebas existentes comprueban más de lo que comprobaban. Las de invitar y de enviar un mensaje verifican que `invitado_en` y `enviado_en` son el momento real, en UTC, y no solo que tienen el formato correcto. Las del historial de un cliente recién invitado y de uno reinvitado ponen cada paso a una hora distinta; antes todo ocurría en el mismo segundo y no habrían detectado un servidor que ocultara los mensajes anteriores a la invitación. La de los mensajes de un cliente quitado verifica que quitar responde `204`. ([#21](https://github.com/danielramireze/dw-test/pull/21))
+- El comentario de `_espacio_del_dueno` aclara la excepción al orden de los códigos: un cuerpo que no es JSON válido recibe `422` antes de revisar permisos. ([#21](https://github.com/danielramireze/dw-test/pull/21))
 - Índice por usuario en la tabla de invitaciones. La lista de espacios de un cliente va directo a sus invitaciones en lugar de recorrer todos los espacios. Una base que ya existía lo recibe al reiniciar el backend. ([#19](https://github.com/danielramireze/dw-test/pull/19))
 - El cliente HTTP del frontend acepta respuestas `204` sin cuerpo. Antes lanzaba un error al intentar leerlas como JSON; hace falta para quitar invitados (`DELETE /api/espacios/{id}/invitados/{usuario_id}`). ([#11](https://github.com/danielramireze/dw-test/pull/11))
 - Cada prueba del backend usa una base temporal nueva, con los datos de ejemplo intactos. Antes todas compartían una base y el resultado dependía del orden de ejecución. ([#3](https://github.com/danielramireze/dw-test/pull/3))
