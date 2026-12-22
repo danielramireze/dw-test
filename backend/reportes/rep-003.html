@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte de Desempeño GAMESA REGRESO A CLASES - Guadalajara</title>
+<style>
+  :root { --morado: #4a0d7a; --morado-2: #7a1fd1; --acento: #f7b27a; --gris: #6b6b7b; --fondo: #f6f4fb; --tinta: #1c1130; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--fondo); color: var(--tinta); }
+  .hero { margin: 16px; border-radius: 28px; padding: 40px 48px; color: #fff; display: flex; justify-content: space-between; align-items: center;
+           background: radial-gradient(circle at 70% 30%, #5d1290 0%, #2a0a4f 60%, #1b0736 100%); }
+  .hero .kicker { letter-spacing: .25em; font-size: 12px; color: #c9a7ff; font-family: monospace; }
+  .hero h1 { margin: 8px 0 4px; font-size: 40px; font-weight: 700; }
+  .hero h2 { margin: 0 0 18px; font-size: 34px; font-weight: 700; color: var(--acento); }
+  .hero .meta span { margin-right: 28px; color: #d9cbee; }
+  .hero .meta b { color: #fff; }
+  .marca { text-align: right; font-family: monospace; }
+  .marca .logo { font-size: 28px; letter-spacing: .12em; font-weight: 700; }
+  .marca .sub { font-size: 12px; letter-spacing: .2em; color: #c9a7ff; }
+  .card { margin: 16px; background: #fff; border-radius: 24px; padding: 28px 36px; box-shadow: 0 2px 12px rgba(40,10,80,.06); }
+  .seccion { font-family: monospace; letter-spacing: .25em; font-size: 12px; color: var(--morado-2); }
+  .card h3 { margin: 6px 0 24px; font-size: 30px; }
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 20px; }
+  .kpi { border: 1px solid #ebe6f5; border-radius: 20px; padding: 26px 12px; text-align: center; }
+  .kpi .icono { width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 16px; background: #f1e8fb; }
+  .kpi .valor { font-size: 32px; font-weight: 700; }
+  .kpi .etiqueta { color: var(--gris); margin-top: 6px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th { text-align: left; font-size: 12px; letter-spacing: .1em; color: var(--gris); background: #f3effa; padding: 14px 12px; }
+  td { padding: 16px 12px; border-bottom: 1px solid #efeaf7; }
+  td.prov { font-weight: 700; }
+  .punto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #e9607a; margin-right: 8px; }
+  .filtros { display: flex; gap: 10px; align-items: center; }
+  .chip { border: 1px solid #ddd3ee; border-radius: 12px; padding: 10px 18px; background: #f8f5fd; }
+  .chip.b { color: var(--morado-2); font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="hero">
+    <div>
+      <div class="kicker">GEOBEHAVIORAL INSIGHTS</div>
+      <h1>Reporte de Desempeño</h1>
+      <h2>GAMESA REGRESO A CLASES - México</h2>
+      <div class="meta"><span>Zona metropolitana <b>Guadalajara</b></span><span>Periodo <b>2024-08</b></span></div>
+    </div>
+    <div class="marca"><div class="logo">DAT'S WHY</div><div class="sub">GEOBEHAVIORAL INSIGHTS</div></div>
+  </div>
+
+  <div class="card">
+    <div class="seccion">FILTROS</div>
+    <h3>Filtrar por proveedor</h3>
+    <div class="filtros">
+      <span class="chip b">Todos</span><span class="chip b">Ninguno</span>
+      <span style="color:var(--gris);font-family:monospace">2 de 2 proveedores</span>
+    </div>
+    <div class="filtros" style="margin-top:16px"><span class='chip'><span class='punto'></span>RENTABLE</span><span class='chip'><span class='punto'></span>PUBLITOP</span></div>
+  </div>
+
+  <div class="card">
+    <div class="seccion">RESUMEN</div>
+    <h3>Indicadores Clave</h3>
+    <div class="kpis">
+      <div class="kpi"><div class="icono"></div><div class="valor">18</div><div class="etiqueta">Sitios Totales</div></div>
+      <div class="kpi"><div class="icono"></div><div class="valor">43,433,350</div><div class="etiqueta">Impactos Totales</div></div>
+      <div class="kpi"><div class="icono"></div><div class="valor">332,028</div><div class="etiqueta">Alcance Promedio</div></div>
+      <div class="kpi"><div class="icono"></div><div class="valor">$46.97</div><div class="etiqueta">CPM Promedio</div></div>
+      <div class="kpi"><div class="icono"></div><div class="valor">10.19</div><div class="etiqueta">OTS Promedio</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="seccion">PROVEEDORES</div>
+    <h3>Resumen por Proveedor</h3>
+    <table>
+      <thead><tr><th>PROVEEDOR</th><th>SITIOS</th><th>%</th><th>IMPACTOS TOTALES</th><th>IMPACTOS PROM.</th><th>ALCANCE PROM.</th><th>OTS PROM.</th><th>COSTO PROM.</th><th>CPM</th></tr></thead>
+      <tbody><tr><td class='prov'><span class='punto'></span>RENTABLE</td><td>11</td><td>61.1%</td><td>30,552,900</td><td>2,777,536</td><td>402,110</td><td>11.20</td><td>$120,000.00</td><td>$43.20</td></tr><tr><td class='prov'><span class='punto'></span>PUBLITOP</td><td>7</td><td>38.9%</td><td>12,880,450</td><td>1,840,064</td><td>221,900</td><td>8.60</td><td>$102,857.14</td><td>$55.90</td></tr></tbody>
+    </table>
+  </div>
+</body>
+</html>
