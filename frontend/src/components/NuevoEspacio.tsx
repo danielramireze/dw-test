@@ -33,13 +33,19 @@ export default function NuevoEspacio({ usuarioId, onCreado, onCancelar }: Props)
   async function enviar(ev: FormEvent) {
     ev.preventDefault();
     setError(null);
+    // El atributo required del campo no detecta un nombre formado solo por espacios.
+    const nombreLimpio = nombre.trim();
+    if (!nombreLimpio) {
+      setError("Escribe el nombre del espacio");
+      return;
+    }
     if (!reporteId) {
       setError("Elige el reporte que vas a compartir");
       return;
     }
     setEnviando(true);
     try {
-      await api.crearEspacio(usuarioId, { nombre, reporte_id: reporteId, invitados });
+      await api.crearEspacio(usuarioId, { nombre: nombreLimpio, reporte_id: reporteId, invitados });
       onCreado();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "No se pudo abrir el espacio");
