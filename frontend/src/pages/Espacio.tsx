@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../api";
+import { api, ApiError, pantallaDesactualizada } from "../api";
 import { useSesion } from "../App";
 import type { EspacioDetalle, Invitado } from "../types";
 import AccionesDueno from "../components/AccionesDueno";
@@ -17,8 +17,38 @@ export default function Espacio() {
   const [quitando, setQuitando] = useState<string | null>(null);
   const [errorQuitar, setErrorQuitar] = useState<string | null>(null);
 
+  // Avanza con cada cambio hecho desde esta pantalla y al cambiar de espacio: una relectura que salió
+  // antes no pisa lo que ya se actualizó aquí.
+  const version = useRef(0);
+  const releyendo = useRef(false);
+  function cambioLocal() {
+    version.current++;
+    releyendo.current = false;
+  }
+
+  // Vuelve a leer el espacio cuando el servidor rechaza una acción porque cambió desde que se cargó la
+  // pantalla: lo cerraron, cambiaron sus invitados o el usuario ya no participa.
+  const sincronizar = useCallback(async () => {
+    if (!id || releyendo.current) return;
+    releyendo.current = true;
+    const miVersion = version.current;
+    try {
+      const actual = await api.espacio(usuarioId, id);
+      if (version.current === miVersion) setEspacio(actual);
+    } catch (e) {
+      // Quien ya no participa deja de ver todo el espacio, también el reporte que ya tenía cargado.
+      // Con un fallo de red la pantalla se queda como está; el error de la acción ya está a la vista.
+      if (version.current === miVersion && e instanceof ApiError && (e.status === 403 || e.status === 404)) {
+        setError({ status: e.status, mensaje: e.message });
+      }
+    } finally {
+      if (version.current === miVersion) releyendo.current = false;
+    }
+  }, [id, usuarioId]);
+
   useEffect(() => {
     if (!id) return;
+    cambioLocal();
     setCargando(true);
     setError(null);
     api
@@ -40,9 +70,11 @@ export default function Espacio() {
     setErrorQuitar(null);
     try {
       await api.quitarInvitado(usuarioId, espacio.id, invitado.id);
+      cambioLocal();
       setEspacio((actual) => actual && { ...actual, invitados: actual.invitados.filter((i) => i.id !== invitado.id) });
     } catch (e) {
       setErrorQuitar(e instanceof ApiError ? e.message : "No se pudo quitar al cliente");
+      if (pantallaDesactualizada(e)) sincronizar();
     } finally {
       setQuitando(null);
     }
@@ -122,15 +154,32 @@ export default function Espacio() {
             ))}
           </ul>
           {errorQuitar && <p className="error">{errorQuitar}</p>}
-          <Mensajes espacioId={espacio.id} usuarioId={usuarioId} cerrado={espacio.estatus === "cerrado"} />
-          {puedeAdministrar && (
+          <Mensajes
+            espacioId={espacio.id}
+            usuarioId={usuarioId}
+            cerrado={espacio.estatus === "cerrado"}
+            onDesactualizado={sincronizar}
+          />
+          {esDueno && (
             <AccionesDueno
               espacio={espacio}
               usuarioId={usuarioId}
-              onInvitado={(invitado) =>
-                setEspacio((actual) => actual && { ...actual, invitados: [...actual.invitados, invitado] })
-              }
-              onCerrado={setEspacio}
+              onInvitado={(invitado) => {
+                cambioLocal();
+                // Una relectura pudo traerlo ya: no se agrega dos veces.
+                setEspacio(
+                  (actual) =>
+                    actual &&
+                    (actual.invitados.some((i) => i.id === invitado.id)
+                      ? actual
+                      : { ...actual, invitados: [...actual.invitados, invitado] }),
+                );
+              }}
+              onCerrado={(cerrado) => {
+                cambioLocal();
+                setEspacio(cerrado);
+              }}
+              onDesactualizado={sincronizar}
             />
           )}
         </aside>

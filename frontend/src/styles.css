@@ -313,7 +313,8 @@ a {
 
 .espacio {
   display: grid;
-  grid-template-columns: 2fr 1fr;
+  /* minmax(0, …): el ancho de un contenido (por ejemplo, un texto largo del selector) no ensancha su columna. */
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
   gap: 20px;
   align-items: start;
 }

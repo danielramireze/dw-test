@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { api, ApiError } from "../api";
+import { api, ApiError, pantallaDesactualizada } from "../api";
 import type { Cliente, EspacioDetalle, Invitado } from "../types";
 
 interface Props {
@@ -7,10 +7,14 @@ interface Props {
   usuarioId: string;
   onInvitado: (invitado: Invitado) => void;
   onCerrado: (espacio: EspacioDetalle) => void;
+  /** El servidor respondió que el espacio cambió (se cerró, o cambiaron sus invitados). */
+  onDesactualizado: () => void;
 }
 
-/** Invitar a un cliente y cerrar el espacio. Solo se muestra al dueño y mientras el espacio está abierto. */
-export default function AccionesDueno({ espacio, usuarioId, onInvitado, onCerrado }: Props) {
+/** Invitar a un cliente y cerrar el espacio. Se monta solo para el dueño; las acciones, solo con el espacio abierto. */
+export default function AccionesDueno({ espacio, usuarioId, onInvitado, onCerrado, onDesactualizado }: Props) {
+  const abierto = espacio.estatus === "abierto";
+
   // null: la lista todavía no llega o no se pudo cargar.
   const [invitables, setInvitables] = useState<Cliente[] | null>(null);
   const [errorLista, setErrorLista] = useState<string | null>(null);
@@ -27,6 +31,7 @@ export default function AccionesDueno({ espacio, usuarioId, onInvitado, onCerrad
   // sale del selector; al quitarlo, vuelve a aparecer.
   const invitadosActuales = espacio.invitados.map((i) => i.id).join(",");
   useEffect(() => {
+    if (!abierto) return;
     let vigente = true;
     api
       .invitables(usuarioId, espacio.id)
@@ -41,7 +46,7 @@ export default function AccionesDueno({ espacio, usuarioId, onInvitado, onCerrad
     return () => {
       vigente = false;
     };
-  }, [espacio.id, usuarioId, invitadosActuales, intento]);
+  }, [espacio.id, usuarioId, invitadosActuales, intento, abierto]);
 
   // Mientras llega la lista nueva no se ofrece a quien ya aparece en Participantes.
   const opciones = (invitables ?? []).filter((c) => !espacio.invitados.some((i) => i.id === c.id));
@@ -59,6 +64,7 @@ export default function AccionesDueno({ espacio, usuarioId, onInvitado, onCerrad
       onInvitado(invitado);
     } catch (e) {
       setErrorInvitar(e instanceof ApiError ? e.message : "No se pudo invitar al cliente");
+      if (pantallaDesactualizada(e)) onDesactualizado();
     } finally {
       setInvitando(false);
     }
@@ -74,7 +80,19 @@ export default function AccionesDueno({ espacio, usuarioId, onInvitado, onCerrad
     } catch (e) {
       setErrorCerrar(e instanceof ApiError ? e.message : "No se pudo cerrar el espacio");
       setCerrando(false);
+      if (pantallaDesactualizada(e)) onDesactualizado();
     }
+  }
+
+  // El espacio se cerró desde otra sesión mientras esta pantalla estaba abierta: las acciones desaparecen,
+  // pero el motivo por el que falló el último intento sigue a la vista.
+  if (!abierto) {
+    return (
+      <>
+        {errorInvitar && <p className="error">{errorInvitar}</p>}
+        {errorCerrar && <p className="error">{errorCerrar}</p>}
+      </>
+    );
   }
 
   return (

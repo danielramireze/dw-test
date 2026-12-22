@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import { api, ApiError } from "../api";
+import { api, ApiError, pantallaDesactualizada } from "../api";
 import type { Mensaje } from "../types";
 
 const INTERVALO_RECARGA_MS = 10_000;
@@ -18,9 +18,15 @@ interface Props {
   espacioId: string;
   usuarioId: string;
   cerrado: boolean;
+  /** El servidor respondió que el espacio cambió (se cerró, o el usuario ya no participa). */
+  onDesactualizado: () => void;
 }
 
-export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
+export default function Mensajes({ espacioId, usuarioId, cerrado, onDesactualizado }: Props) {
+  // En un ref para que una función nueva en cada render no reinicie la carga ni el intervalo.
+  const avisar = useRef(onDesactualizado);
+  avisar.current = onDesactualizado;
+
   // null: todavía no hay una lista que mostrar (primera carga, o el servidor negó el acceso).
   const [mensajes, setMensajes] = useState<Mensaje[] | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -61,6 +67,8 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
         // Quien deja de participar en el espacio deja de ver sus mensajes: no se conserva la lista ya cargada.
         // Ante un fallo de red sí se conserva.
         if (e instanceof ApiError && e.status === 403) setMensajes(null);
+        // La pantalla del espacio se vuelve a leer: si el usuario ya no participa, deja de ver también el reporte.
+        if (pantallaDesactualizada(e)) avisar.current();
       } finally {
         if (cargaEnCurso.current === estaCarga) cargaEnCurso.current = null;
         if (version.current === miVersion) setCargando(false);
@@ -122,6 +130,7 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
     } catch (e) {
       // El texto escrito se conserva para poder reintentar.
       setErrorEnvio(e instanceof ApiError ? e.message : "No se pudo enviar el mensaje");
+      if (pantallaDesactualizada(e)) avisar.current();
     } finally {
       setEnviando(false);
     }
@@ -159,23 +168,22 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
       {cerrado ? (
         <p className="vacio">Este espacio está cerrado. Ya no se pueden enviar mensajes.</p>
       ) : (
-        <>
-          <form className="caja-mensaje" onSubmit={enviar}>
-            <input
-              type="text"
-              value={texto}
-              onChange={(e) => setTexto(e.target.value)}
-              maxLength={LONGITUD_MAXIMA}
-              placeholder="Escribe un mensaje"
-              aria-label="Escribe un mensaje"
-            />
-            <button type="submit" className="btn" disabled={!textoLimpio || enviando}>
-              Enviar
-            </button>
-          </form>
-          {errorEnvio && <p className="error">{errorEnvio}</p>}
-        </>
+        <form className="caja-mensaje" onSubmit={enviar}>
+          <input
+            type="text"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            maxLength={LONGITUD_MAXIMA}
+            placeholder="Escribe un mensaje"
+            aria-label="Escribe un mensaje"
+          />
+          <button type="submit" className="btn" disabled={!textoLimpio || enviando}>
+            Enviar
+          </button>
+        </form>
       )}
+      {/* Fuera de la caja: si el envío falló porque el espacio se cerró, la caja desaparece y el motivo sigue a la vista. */}
+      {errorEnvio && <p className="error">{errorEnvio}</p>}
     </>
   );
 }
