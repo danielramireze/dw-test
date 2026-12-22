@@ -8,6 +8,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- Un valor dañado en la sesión guardada del navegador ya no deja la aplicación en blanco: se descarta y se muestra el login. Antes fallaba en cada recarga hasta borrar el valor a mano. ([#15](https://github.com/danielramireze/dw-test/pull/15))
+- La sesión solo se cierra cuando el servidor responde `401` (el usuario ya no existe). Antes se cerraba con cualquier fallo, también por un corte de red momentáneo o un error del servidor. ([#15](https://github.com/danielramireze/dw-test/pull/15))
+- Las pantallas de inicio se protegen por rol: un cliente que abre `/workspace` va a sus espacios y un dueño que abre `/espacios` va a su workspace. Antes veían la pantalla del otro rol con un error o con un texto que no les correspondía. ([#15](https://github.com/danielramireze/dw-test/pull/15))
 - Un nombre de espacio formado solo por espacios se rechaza con `422`. Antes se creaba un espacio con el nombre vacío, porque la longitud se validaba antes de recortar los espacios. El formulario muestra "Escribe el nombre del espacio" sin enviar la petición. ([#14](https://github.com/danielramireze/dw-test/pull/14))
 - Los errores que muestra el frontend ya no salen crudos ni en inglés. Un fallo de red se muestra como "No se pudo conectar con el servidor" (antes "Failed to fetch"); un `422` de validación muestra el mensaje del servidor por campo (antes "Unprocessable Entity"); y un error sin mensaje muestra un texto en español con el código. ([#11](https://github.com/danielramireze/dw-test/pull/11))
 - Los ids se codifican al armar las URLs de la API en el frontend. Antes un id con `?` o `/` cambiaba la petición. ([#11](https://github.com/danielramireze/dw-test/pull/11))
