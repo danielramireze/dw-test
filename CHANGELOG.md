@@ -26,6 +26,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Cerrar un espacio con `POST /api/espacios/{id}/cerrar`. Solo lo puede hacer el dueño del workspace (`403` para un cliente o para otro dueño). El estatus pasa a `cerrado`, se registra `cerrado_en` y responde con la misma forma que `GET /api/espacios/{id}`. Cerrar un espacio ya cerrado responde `409` y conserva la fecha de cierre original. ([#12](https://github.com/danielramireze/dw-test/pull/12))
+- Pruebas de cerrar un espacio: permisos de dueño, cliente y dueño de otro workspace; espacio ya cerrado, inexistente o sin usuario válido; efecto en la métrica y en las listas de abiertos y cerrados. ([#12](https://github.com/danielramireze/dw-test/pull/12))
 - Archivo `docs/hallazgos.csv` con los 31 defectos encontrados en el proyecto recibido, ordenados del más grave al menos grave. Cada fila indica dónde está, qué regla o documento incumple, por qué se le asignó esa gravedad, cómo se comprobó y si está corregido, con enlace al pull request. ([#10](https://github.com/danielramireze/dw-test/pull/10))
 - Pruebas del orden de las listas de espacios: abiertos por fecha de creación y cerrados por fecha de cierre, para dueño y cliente. Las pruebas que ya existían comparaban conjuntos y no verificaban el orden. ([#8](https://github.com/danielramireze/dw-test/pull/8))
 - Pruebas de la métrica de espacios abiertos: valor por dueño, coincidencia con la lista de abiertos y aumento al abrir un espacio. La prueba que ya existía no comprobaba nada porque no tenía `assert`. ([#7](https://github.com/danielramireze/dw-test/pull/7))
