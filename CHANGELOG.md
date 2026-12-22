@@ -8,6 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- La métrica "Espacios abiertos" del workspace cuenta solo los espacios con estatus `abierto`. Antes contaba también los cerrados: Pepsi mostraba 7 con 4 abiertos. ([#7](https://github.com/danielramireze/dw-test/pull/7))
 - Abrir un espacio valida el reporte y los invitados antes de guardar. El reporte debe ser del workspace del dueño (`422` si no); cada invitado debe existir (`404` si no) y ser cliente (`422` si no). Antes se aceptaba cualquier valor y el espacio se creaba, incluso con el reporte de otro workspace. Si algo es inválido, no se crea nada. ([#6](https://github.com/danielramireze/dw-test/pull/6))
 - El HTML de un reporte solo se entrega al dueño del workspace del reporte o a un cliente invitado a un espacio que lo use. Antes lo recibía cualquiera, incluso con un usuario inexistente. Ahora responde `401` sin usuario válido, `404` si el reporte no existe y `403` sin permiso. ([#5](https://github.com/danielramireze/dw-test/pull/5))
 - Un cliente solo lista los espacios donde está invitado. Antes veía los espacios de todos los workspaces, lo que rompía la regla central de `docs/reglas_negocio.md`. ([#2](https://github.com/danielramireze/dw-test/pull/2))
@@ -20,6 +21,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Pruebas de la métrica de espacios abiertos: valor por dueño, coincidencia con la lista de abiertos y aumento al abrir un espacio. La prueba que ya existía no comprobaba nada porque no tenía `assert`. ([#7](https://github.com/danielramireze/dw-test/pull/7))
 - Pruebas de las validaciones al abrir un espacio: reporte ajeno, inexistente, vacío o ausente; invitado inexistente o que no es cliente; invitado repetido y espacio sin invitados. ([#6](https://github.com/danielramireze/dw-test/pull/6))
 - Pruebas del permiso para ver un reporte: dueño propio y ajeno, cliente invitado y no invitado, usuario ausente o inexistente y reporte inexistente. ([#5](https://github.com/danielramireze/dw-test/pull/5))
 - Pruebas de la lista de espacios del cliente: cada cliente ve solo donde está invitado, un cliente sin invitaciones recibe lista vacía y un espacio nuevo solo lo lista su invitado. ([#2](https://github.com/danielramireze/dw-test/pull/2))
