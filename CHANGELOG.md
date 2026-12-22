@@ -8,6 +8,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- La pantalla del workspace muestra un mensaje de error con un botón "Reintentar" cuando falla la carga. Antes se quedaba en "Cargando tu workspace..." para siempre, por ejemplo si el servidor fallaba o si un cliente abría `/workspace`. ([#9](https://github.com/danielramireze/dw-test/pull/9))
 - La lista de espacios cerrados se ordena por fecha de cierre, el más reciente primero, tanto para el dueño como para el cliente. Antes se ordenaba por fecha de creación. La lista de abiertos sigue ordenada por fecha de creación. ([#8](https://github.com/danielramireze/dw-test/pull/8))
 - La métrica "Espacios abiertos" del workspace cuenta solo los espacios con estatus `abierto`. Antes contaba también los cerrados: Pepsi mostraba 7 con 4 abiertos. ([#7](https://github.com/danielramireze/dw-test/pull/7))
 - Abrir un espacio valida el reporte y los invitados antes de guardar. El reporte debe ser del workspace del dueño (`422` si no); cada invitado debe existir (`404` si no) y ser cliente (`422` si no). Antes se aceptaba cualquier valor y el espacio se creaba, incluso con el reporte de otro workspace. Si algo es inválido, no se crea nada. ([#6](https://github.com/danielramireze/dw-test/pull/6))
