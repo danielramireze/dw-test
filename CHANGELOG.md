@@ -8,6 +8,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- La cabecera de un espacio sin invitados dice "Pepsi · sin invitados". Antes decía "Pepsi con sin invitados". ([#18](https://github.com/danielramireze/dw-test/pull/18))
+- El error al cargar un espacio se muestra con el estilo `.error`, como pide la especificación de la interfaz. Antes salía como un título normal. ([#18](https://github.com/danielramireze/dw-test/pull/18))
 - Un valor dañado en la sesión guardada del navegador ya no deja la aplicación en blanco: se descarta y se muestra el login. Antes fallaba en cada recarga hasta borrar el valor a mano. ([#15](https://github.com/danielramireze/dw-test/pull/15))
 - La sesión solo se cierra cuando el servidor responde `401` (el usuario ya no existe). Antes se cerraba con cualquier fallo, también por un corte de red momentáneo o un error del servidor. ([#15](https://github.com/danielramireze/dw-test/pull/15))
 - Las pantallas de inicio se protegen por rol: un cliente que abre `/workspace` va a sus espacios y un dueño que abre `/espacios` va a su workspace. Antes veían la pantalla del otro rol con un error o con un texto que no les correspondía. ([#15](https://github.com/danielramireze/dw-test/pull/15))
@@ -30,6 +32,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Agregado
 
+- Sección "Acciones del dueño" en la pantalla de un espacio, visible solo para el dueño del workspace y solo con el espacio abierto. ([#18](https://github.com/danielramireze/dw-test/pull/18))
+- Invitar cliente: un selector con los clientes que todavía no están invitados y el botón "Invitar". El cliente invitado aparece en Participantes sin recargar la página y sale del selector. ([#18](https://github.com/danielramireze/dw-test/pull/18))
+- Quitar a un cliente: botón "Quitar" junto a cada invitado, con confirmación. Al aceptar, el cliente sale de Participantes y vuelve a estar disponible en el selector. ([#18](https://github.com/danielramireze/dw-test/pull/18))
+- Cerrar espacio: botón con confirmación. Al aceptar, la pantalla pasa a cerrado sin recargar: desaparecen la caja de mensajes y las acciones del dueño. ([#18](https://github.com/danielramireze/dw-test/pull/18))
+- Si invitar, quitar o cerrar falla, se muestra el mensaje del servidor con el estilo `.error` y la acción se puede repetir. ([#18](https://github.com/danielramireze/dw-test/pull/18))
 - Sección Mensajes en la pantalla de un espacio: lista del más antiguo al más reciente, con autor, empresa y hora local en formato `HH:mm`; los mensajes propios a la derecha y los de los demás a la izquierda. Se carga al entrar y se recarga cada 10 segundos. ([#17](https://github.com/danielramireze/dw-test/pull/17))
 - Caja para escribir un mensaje. El mensaje enviado aparece sin esperar la recarga; si el envío falla se muestra el error del servidor y el texto se conserva. En un espacio cerrado la caja no se muestra. ([#17](https://github.com/danielramireze/dw-test/pull/17))
 - Mensajes dentro de un espacio. `GET /api/espacios/{id}/mensajes` los lista del más antiguo al más reciente y `POST /api/espacios/{id}/mensajes` envía uno. Solo los participantes (el dueño del workspace y los invitados) leen y escriben; los demás reciben `403`. ([#16](https://github.com/danielramireze/dw-test/pull/16))

@@ -231,6 +231,11 @@ a {
   color: var(--morado-2);
   border-color: var(--borde);
 }
+.btn.chico {
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 10px;
+}
 
 .formulario label {
   display: block;
@@ -325,6 +330,10 @@ a {
   margin: 0 0 16px;
 }
 .participantes li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   padding: 8px 0;
   border-top: 1px solid var(--borde);
   font-size: 14px;
@@ -368,18 +377,24 @@ a {
   white-space: pre-wrap;
 }
 
-.caja-mensaje {
+.caja-mensaje,
+.invitar-cliente {
   display: flex;
   gap: 8px;
   margin-bottom: 12px;
 }
-.caja-mensaje input {
+.caja-mensaje input,
+.invitar-cliente select {
   flex: 1;
   min-width: 0;
   padding: 10px 12px;
   border: 1px solid var(--borde);
   border-radius: 12px;
   font: inherit;
+  background: #fff;
+}
+.cerrar-espacio {
+  margin: 16px 0 12px;
 }
 
 @media (max-width: 900px) {

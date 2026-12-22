@@ -33,6 +33,13 @@ export interface Invitado {
   invitado_en: string;
 }
 
+/** Un cliente que todavía se puede invitar a un espacio. */
+export interface Cliente {
+  id: string;
+  nombre: string;
+  empresa: string;
+}
+
 export interface EspacioDetalle extends EspacioResumen {
   workspace_id: string;
   dueno: { id: string; nombre: string; empresa: string };
