@@ -1,4 +1,14 @@
-import type { EspacioDetalle, EspacioResumen, EstatusEspacio, Mensaje, Reporte, Usuario, Workspace } from "./types";
+import type {
+  Cliente,
+  EspacioDetalle,
+  EspacioResumen,
+  EstatusEspacio,
+  Invitado,
+  Mensaje,
+  Reporte,
+  Usuario,
+  Workspace,
+} from "./types";
 
 export class ApiError extends Error {
   status: number;
@@ -71,6 +81,21 @@ export const api = {
   reportes: (usuarioId: string) => request<Reporte[]>("/api/reportes", usuarioId),
   crearEspacio: (usuarioId: string, datos: { nombre: string; reporte_id: string; invitados: string[] }) =>
     request<EspacioResumen>("/api/espacios", usuarioId, { method: "POST", body: JSON.stringify(datos) }),
+  cerrarEspacio: (usuarioId: string, espacioId: string) =>
+    request<EspacioDetalle>(`/api/espacios/${encodeURIComponent(espacioId)}/cerrar`, usuarioId, { method: "POST" }),
+  invitables: (usuarioId: string, espacioId: string) =>
+    request<Cliente[]>(`/api/espacios/${encodeURIComponent(espacioId)}/invitables`, usuarioId),
+  invitar: (usuarioId: string, espacioId: string, clienteId: string) =>
+    request<Invitado>(`/api/espacios/${encodeURIComponent(espacioId)}/invitados`, usuarioId, {
+      method: "POST",
+      body: JSON.stringify({ usuario_id: clienteId }),
+    }),
+  quitarInvitado: (usuarioId: string, espacioId: string, clienteId: string) =>
+    request<void>(
+      `/api/espacios/${encodeURIComponent(espacioId)}/invitados/${encodeURIComponent(clienteId)}`,
+      usuarioId,
+      { method: "DELETE" },
+    ),
   mensajes: (usuarioId: string, espacioId: string) =>
     request<Mensaje[]>(`/api/espacios/${encodeURIComponent(espacioId)}/mensajes`, usuarioId),
   enviarMensaje: (usuarioId: string, espacioId: string, texto: string) =>
