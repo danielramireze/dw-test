@@ -72,14 +72,31 @@ def _espacio_o_404(conn: sqlite3.Connection, espacio_id: str) -> sqlite3.Row:
     return espacio
 
 
-def _exigir_dueno(conn: sqlite3.Connection, usuario: sqlite3.Row, espacio: sqlite3.Row) -> None:
-    """Responde 403 si el usuario no es el dueño del workspace al que pertenece el espacio."""
+def _espacio_del_dueno(
+    espacio_id: str,
+    usuario: sqlite3.Row = Depends(usuario_actual),
+    conn: sqlite3.Connection = Depends(db),
+) -> sqlite3.Row:
+    """Dependencia de las acciones del dueño: entrega el espacio, o responde 404 si no existe y 403 si el
+    usuario no es el dueño de su workspace.
+
+    Al ser una dependencia se resuelve antes de validar el cuerpo de la petición, así que quien no tiene
+    permiso recibe 403 aunque mande datos inválidos.
+    """
+    espacio = _espacio_o_404(conn, espacio_id)
     es_dueno = conn.execute(
         "SELECT 1 FROM workspaces WHERE id = ? AND dueno_id = ?",
         (espacio["workspace_id"], usuario["id"]),
     ).fetchone()
     if es_dueno is None:
         raise HTTPException(status_code=403, detail="Solo el dueño del workspace puede modificar este espacio")
+    return espacio
+
+
+def _exigir_abierto(espacio: sqlite3.Row) -> None:
+    """Los invitados de un espacio cerrado ya no se pueden cambiar."""
+    if espacio["estatus"] != "abierto":
+        raise HTTPException(status_code=409, detail="El espacio está cerrado")
 
 
 def _detalle(conn: sqlite3.Connection, espacio: sqlite3.Row) -> dict:
@@ -110,12 +127,18 @@ def _detalle(conn: sqlite3.Connection, espacio: sqlite3.Row) -> dict:
     }
 
 
-def _validar_invitables(conn: sqlite3.Connection, usuario_ids: list[str]) -> None:
-    """Comprueba con una sola consulta que todos existan (404 si no) y sean clientes (422 si no)."""
+def _validar_invitables(conn: sqlite3.Connection, usuario_ids: list[str]) -> dict[str, sqlite3.Row]:
+    """Comprueba con una sola consulta que todos existan (404 si no) y sean clientes (422 si no).
+
+    Regresa los usuarios validados, por id.
+    """
     if not usuario_ids:
-        return
+        return {}
     marcadores = ", ".join("?" * len(usuario_ids))
-    filas = conn.execute(f"SELECT id, tipo FROM usuarios WHERE id IN ({marcadores})", usuario_ids).fetchall()
+    filas = conn.execute(
+        f"SELECT id, nombre, empresa, tipo FROM usuarios WHERE id IN ({marcadores})", usuario_ids
+    ).fetchall()
+    usuarios = {f["id"]: f for f in filas}
     tipo_de = {f["id"]: f["tipo"] for f in filas}
 
     inexistentes = [u for u in usuario_ids if u not in tipo_de]
@@ -124,6 +147,7 @@ def _validar_invitables(conn: sqlite3.Connection, usuario_ids: list[str]) -> Non
     no_clientes = [u for u in usuario_ids if tipo_de[u] != "cliente"]
     if no_clientes:
         raise HTTPException(status_code=422, detail=f"Solo se puede invitar a clientes: {', '.join(no_clientes)}")
+    return usuarios
 
 
 @router.get("/espacios")
@@ -193,21 +217,91 @@ def ver_espacio(
 
 @router.post("/espacios/{espacio_id}/cerrar")
 def cerrar_espacio(
-    espacio_id: str,
-    usuario: sqlite3.Row = Depends(usuario_actual),
+    espacio: sqlite3.Row = Depends(_espacio_del_dueno),
     conn: sqlite3.Connection = Depends(db),
 ):
     """Cierra un espacio abierto. Solo lo puede hacer el dueño del workspace."""
-    espacio = _espacio_o_404(conn, espacio_id)
-    _exigir_dueno(conn, usuario, espacio)
-
     # La condición de estatus va en el mismo UPDATE: si el espacio ya estaba cerrado no se toca
     # ninguna fila y la fecha de cierre original se conserva, aunque lleguen dos peticiones a la vez.
     cambio = conn.execute(
         "UPDATE espacios SET estatus = 'cerrado', cerrado_en = ? WHERE id = ? AND estatus = 'abierto'",
-        (ahora(), espacio_id),
+        (ahora(), espacio["id"]),
     )
     if cambio.rowcount == 0:
         raise HTTPException(status_code=409, detail="El espacio ya está cerrado")
     conn.commit()
-    return _detalle(conn, _espacio_o_404(conn, espacio_id))
+    return _detalle(conn, _espacio_o_404(conn, espacio["id"]))
+
+
+@router.get("/espacios/{espacio_id}/invitables")
+def listar_invitables(
+    espacio: sqlite3.Row = Depends(_espacio_del_dueno),
+    conn: sqlite3.Connection = Depends(db),
+):
+    """Clientes que todavía no están invitados al espacio, para el selector "Invitar cliente"."""
+    filas = conn.execute(
+        """
+        SELECT u.id, u.nombre, u.empresa FROM usuarios u
+        WHERE u.tipo = 'cliente'
+          AND NOT EXISTS (
+              SELECT 1 FROM espacio_invitados ei
+              WHERE ei.espacio_id = ? AND ei.usuario_id = u.id
+          )
+        ORDER BY u.nombre
+        """,
+        (espacio["id"],),
+    ).fetchall()
+    return [dict(f) for f in filas]
+
+
+class NuevoInvitado(BaseModel):
+    usuario_id: str
+
+
+@router.post("/espacios/{espacio_id}/invitados", status_code=201)
+def invitar_cliente(
+    datos: NuevoInvitado,
+    espacio: sqlite3.Row = Depends(_espacio_del_dueno),
+    conn: sqlite3.Connection = Depends(db),
+):
+    """Invita a un cliente a un espacio abierto. Solo lo puede hacer el dueño del workspace."""
+    _exigir_abierto(espacio)
+    cliente = _validar_invitables(conn, [datos.usuario_id])[datos.usuario_id]
+
+    # La llave primaria (espacio_id, usuario_id) impide la invitación repetida: si ya existe,
+    # OR IGNORE no inserta nada y se responde 409 sin haber consultado antes.
+    invitado_en = ahora()
+    alta = conn.execute(
+        "INSERT OR IGNORE INTO espacio_invitados (espacio_id, usuario_id, invitado_en) VALUES (?, ?, ?)",
+        (espacio["id"], cliente["id"], invitado_en),
+    )
+    if alta.rowcount == 0:
+        raise HTTPException(status_code=409, detail="El cliente ya está invitado a este espacio")
+    conn.commit()
+    return {
+        "id": cliente["id"],
+        "nombre": cliente["nombre"],
+        "empresa": cliente["empresa"],
+        "invitado_en": invitado_en,
+    }
+
+
+@router.delete("/espacios/{espacio_id}/invitados/{usuario_id}", status_code=204)
+def quitar_cliente(
+    usuario_id: str,
+    espacio: sqlite3.Row = Depends(_espacio_del_dueno),
+    conn: sqlite3.Connection = Depends(db),
+):
+    """Quita a un cliente de un espacio abierto. Solo lo puede hacer el dueño del workspace.
+
+    Los permisos del cliente se leen de esta tabla en cada petición, así que al borrar la fila deja de
+    ver el espacio, su reporte y sus mensajes desde su siguiente petición.
+    """
+    _exigir_abierto(espacio)
+    baja = conn.execute(
+        "DELETE FROM espacio_invitados WHERE espacio_id = ? AND usuario_id = ?",
+        (espacio["id"], usuario_id),
+    )
+    if baja.rowcount == 0:
+        raise HTTPException(status_code=404, detail="El cliente no está invitado a este espacio")
+    conn.commit()
