@@ -8,6 +8,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Corregido
 
+- Los errores que muestra el frontend ya no salen crudos ni en inglés. Un fallo de red se muestra como "No se pudo conectar con el servidor" (antes "Failed to fetch"); un `422` de validación muestra el mensaje del servidor por campo (antes "Unprocessable Entity"); y un error sin mensaje muestra un texto en español con el código. ([#11](https://github.com/danielramireze/dw-test/pull/11))
+- Los ids se codifican al armar las URLs de la API en el frontend. Antes un id con `?` o `/` cambiaba la petición. ([#11](https://github.com/danielramireze/dw-test/pull/11))
 - La pantalla del workspace muestra un mensaje de error con un botón "Reintentar" cuando falla la carga. Antes se quedaba en "Cargando tu workspace..." para siempre, por ejemplo si el servidor fallaba o si un cliente abría `/workspace`. ([#9](https://github.com/danielramireze/dw-test/pull/9))
 - La lista de espacios cerrados se ordena por fecha de cierre, el más reciente primero, tanto para el dueño como para el cliente. Antes se ordenaba por fecha de creación. La lista de abiertos sigue ordenada por fecha de creación. ([#8](https://github.com/danielramireze/dw-test/pull/8))
 - La métrica "Espacios abiertos" del workspace cuenta solo los espacios con estatus `abierto`. Antes contaba también los cerrados: Pepsi mostraba 7 con 4 abiertos. ([#7](https://github.com/danielramireze/dw-test/pull/7))
@@ -19,6 +21,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
 ### Cambiado
 
+- El cliente HTTP del frontend acepta respuestas `204` sin cuerpo. Antes lanzaba un error al intentar leerlas como JSON; hace falta para quitar invitados (`DELETE /api/espacios/{id}/invitados/{usuario_id}`). ([#11](https://github.com/danielramireze/dw-test/pull/11))
 - Cada prueba del backend usa una base temporal nueva, con los datos de ejemplo intactos. Antes todas compartían una base y el resultado dependía del orden de ejecución. ([#3](https://github.com/danielramireze/dw-test/pull/3))
 
 ### Agregado
