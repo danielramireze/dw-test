@@ -63,6 +63,22 @@ def _puede_ver(conn: sqlite3.Connection, usuario: sqlite3.Row, espacio: sqlite3.
     return invitado is not None
 
 
+def _validar_invitables(conn: sqlite3.Connection, usuario_ids: list[str]) -> None:
+    """Comprueba con una sola consulta que todos existan (404 si no) y sean clientes (422 si no)."""
+    if not usuario_ids:
+        return
+    marcadores = ", ".join("?" * len(usuario_ids))
+    filas = conn.execute(f"SELECT id, tipo FROM usuarios WHERE id IN ({marcadores})", usuario_ids).fetchall()
+    tipo_de = {f["id"]: f["tipo"] for f in filas}
+
+    inexistentes = [u for u in usuario_ids if u not in tipo_de]
+    if inexistentes:
+        raise HTTPException(status_code=404, detail=f"Usuario no encontrado: {', '.join(inexistentes)}")
+    no_clientes = [u for u in usuario_ids if tipo_de[u] != "cliente"]
+    if no_clientes:
+        raise HTTPException(status_code=422, detail=f"Solo se puede invitar a clientes: {', '.join(no_clientes)}")
+
+
 @router.get("/espacios")
 def listar_espacios(
     estatus: Estatus = Query(default="abierto"),
@@ -87,6 +103,19 @@ def crear_espacio(
 ):
     """Abre un espacio nuevo en el workspace del dueño y deja invitados a los clientes indicados."""
     ws = workspace_de(conn, usuario)
+
+    reporte = conn.execute(
+        "SELECT * FROM reportes WHERE id = ? AND workspace_id = ?", 
+        (datos.reporte_id, ws["id"])
+    ).fetchone()
+    
+    if reporte is None:
+        raise HTTPException(status_code=422, detail="Reporte no encontrado en tu workspace")
+
+    # Se valida a todos los invitados antes de guardar, para que un invitado inválido no deje nada creado.
+    invitados = list(dict.fromkeys(datos.invitados))  # sin repetidos, en el orden recibido
+    _validar_invitables(conn, invitados)
+
     espacio_id = f"esp-{uuid.uuid4().hex[:8]}"
     creado = ahora()
     conn.execute(
@@ -94,9 +123,9 @@ def crear_espacio(
         "VALUES (?, ?, ?, ?, 'abierto', ?, NULL)",
         (espacio_id, ws["id"], datos.reporte_id, datos.nombre.strip(), creado),
     )
-    for usuario_id in datos.invitados:
+    for usuario_id in invitados:
         conn.execute(
-            "INSERT OR IGNORE INTO espacio_invitados (espacio_id, usuario_id, invitado_en) VALUES (?, ?, ?)",
+            "INSERT INTO espacio_invitados (espacio_id, usuario_id, invitado_en) VALUES (?, ?, ?)",
             (espacio_id, usuario_id, creado),
         )
     conn.commit()
