@@ -41,33 +41,51 @@ function mensajeDelServidor(cuerpo: unknown): string | null {
   return null;
 }
 
+/**
+ * El servidor rechazó la acción porque el espacio cambió desde que se cargó la pantalla: se cerró (409),
+ * cambió quién participa (403, 404 o 409) o el usuario perdió el acceso (403). La pantalla quedó vieja.
+ */
+export function pantallaDesactualizada(e: unknown): boolean {
+  return e instanceof ApiError && (e.status === 403 || e.status === 404 || e.status === 409);
+}
+
+// Una conexión que se queda colgada no falla nunca por sí sola: pasado este tiempo se cancela la petición,
+// para que la pantalla muestre un error en lugar de quedarse cargando.
+const TIEMPO_LIMITE_MS = 15_000;
+const TARDO_DEMASIADO = "El servidor tardó demasiado en responder";
+
 async function request<T>(path: string, usuarioId: string | null, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as Record<string, string>) };
   if (usuarioId) headers["X-User-Id"] = usuarioId;
-  let resp: Response;
+  const limite = new AbortController();
+  const reloj = setTimeout(() => limite.abort(), TIEMPO_LIMITE_MS);
   try {
-    resp = await fetch(path, { ...init, headers });
-  } catch (e) {
-    // Una petición cancelada a propósito no es un fallo de red.
-    if (e instanceof DOMException && e.name === "AbortError") throw e;
-    // Sin respuesta del servidor: se usa status 0 para distinguirlo de un error HTTP.
-    throw new ApiError(0, "No se pudo conectar con el servidor");
-  }
-  if (!resp.ok) {
-    let mensaje: string | null = null;
+    let resp: Response;
     try {
-      mensaje = mensajeDelServidor(await resp.json());
+      resp = await fetch(path, { ...init, headers, signal: limite.signal });
     } catch {
-      /* sin cuerpo JSON */
+      // Sin respuesta del servidor: se usa status 0 para distinguirlo de un error HTTP.
+      throw new ApiError(0, limite.signal.aborted ? TARDO_DEMASIADO : "No se pudo conectar con el servidor");
     }
-    throw new ApiError(resp.status, mensaje ?? `El servidor respondió con un error (${resp.status})`);
-  }
-  // 204 no trae cuerpo; leerlo como JSON lanzaría un error.
-  if (resp.status === 204) return undefined as T;
-  try {
-    return (await resp.json()) as T;
-  } catch {
-    throw new ApiError(resp.status, "El servidor envió una respuesta que no se pudo leer");
+    if (!resp.ok) {
+      let mensaje: string | null = null;
+      try {
+        mensaje = mensajeDelServidor(await resp.json());
+      } catch {
+        /* sin cuerpo JSON */
+      }
+      throw new ApiError(resp.status, mensaje ?? `El servidor respondió con un error (${resp.status})`);
+    }
+    // 204 no trae cuerpo; leerlo como JSON lanzaría un error.
+    if (resp.status === 204) return undefined as T;
+    try {
+      return (await resp.json()) as T;
+    } catch {
+      if (limite.signal.aborted) throw new ApiError(0, TARDO_DEMASIADO);
+      throw new ApiError(resp.status, "El servidor envió una respuesta que no se pudo leer");
+    }
+  } finally {
+    clearTimeout(reloj);
   }
 }
 
