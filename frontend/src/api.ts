@@ -8,21 +8,57 @@ export class ApiError extends Error {
   }
 }
 
+/** Arma el texto de un error a partir del cuerpo de la respuesta; null si el cuerpo no trae un mensaje. */
+function mensajeDelServidor(cuerpo: unknown): string | null {
+  const detalle = (cuerpo as { detail?: unknown } | null)?.detail;
+  if (typeof detalle === "string" && detalle) return detalle;
+  // En los 422 de validación FastAPI manda una lista con un elemento por campo inválido, por ejemplo:
+  //   [{ loc: ["body", "nombre"], msg: "Field required" }, { loc: ["body", "reporte_id"], msg: "Field required" }]
+  if (Array.isArray(detalle)) {
+    const partes = detalle
+      // filter: se queda solo con los elementos que traen un texto en `msg`; los demás no se pueden mostrar.
+      .filter((d): d is { msg: string; loc?: unknown[] } => typeof d?.msg === "string")
+      // map: convierte cada elemento en un texto "campo: mensaje".
+      .map((d) => {
+        // `loc` es la ruta al campo inválido. filter le quita "body", que solo dice que el dato venía
+        // en el cuerpo de la petición; join une lo que queda con puntos: ["body", "nombre"] -> "nombre".
+        const campo = Array.isArray(d.loc) ? d.loc.filter((p) => p !== "body").join(".") : "";
+        return campo ? `${campo}: ${d.msg}` : d.msg;
+      });
+    // join: une los textos de todos los campos en uno solo: "nombre: Field required; reporte_id: Field required".
+    if (partes.length > 0) return partes.join("; ");
+  }
+  return null;
+}
+
 async function request<T>(path: string, usuarioId: string | null, init: RequestInit = {}): Promise<T> {
   const headers: Record<string, string> = { "Content-Type": "application/json", ...(init.headers as Record<string, string>) };
   if (usuarioId) headers["X-User-Id"] = usuarioId;
-  const resp = await fetch(path, { ...init, headers });
+  let resp: Response;
+  try {
+    resp = await fetch(path, { ...init, headers });
+  } catch (e) {
+    // Una petición cancelada a propósito no es un fallo de red.
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    // Sin respuesta del servidor: se usa status 0 para distinguirlo de un error HTTP.
+    throw new ApiError(0, "No se pudo conectar con el servidor");
+  }
   if (!resp.ok) {
-    let detalle = resp.statusText;
+    let mensaje: string | null = null;
     try {
-      const cuerpo = await resp.json();
-      if (typeof cuerpo?.detail === "string") detalle = cuerpo.detail;
+      mensaje = mensajeDelServidor(await resp.json());
     } catch {
       /* sin cuerpo JSON */
     }
-    throw new ApiError(resp.status, detalle);
+    throw new ApiError(resp.status, mensaje ?? `El servidor respondió con un error (${resp.status})`);
   }
-  return (await resp.json()) as T;
+  // 204 no trae cuerpo; leerlo como JSON lanzaría un error.
+  if (resp.status === 204) return undefined as T;
+  try {
+    return (await resp.json()) as T;
+  } catch {
+    throw new ApiError(resp.status, "El servidor envió una respuesta que no se pudo leer");
+  }
 }
 
 export const api = {
@@ -31,10 +67,10 @@ export const api = {
   workspace: (usuarioId: string) => request<Workspace>("/api/workspace", usuarioId),
   espacios: (usuarioId: string, estatus: EstatusEspacio) =>
     request<EspacioResumen[]>(`/api/espacios?estatus=${estatus}`, usuarioId),
-  espacio: (usuarioId: string, id: string) => request<EspacioDetalle>(`/api/espacios/${id}`, usuarioId),
+  espacio: (usuarioId: string, id: string) => request<EspacioDetalle>(`/api/espacios/${encodeURIComponent(id)}`, usuarioId),
   reportes: (usuarioId: string) => request<Reporte[]>("/api/reportes", usuarioId),
   crearEspacio: (usuarioId: string, datos: { nombre: string; reporte_id: string; invitados: string[] }) =>
     request<EspacioResumen>("/api/espacios", usuarioId, { method: "POST", body: JSON.stringify(datos) }),
   urlReporteHtml: (reporteId: string, usuarioId: string) =>
-    `/api/reportes/${reporteId}/html?usuario_id=${encodeURIComponent(usuarioId)}`,
+    `/api/reportes/${encodeURIComponent(reporteId)}/html?usuario_id=${encodeURIComponent(usuarioId)}`,
 };
